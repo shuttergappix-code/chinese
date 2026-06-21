@@ -1,0 +1,1226 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Chinese Pronunciation 中文发音练习</title>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Mitr:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Canvas Confetti -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+    <!-- MediaPipe FaceMesh -->
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh/face_mesh.js" crossorigin="anonymous"></script>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        html,
+        body {
+            width: 100%;
+            min-height: 100%;
+            margin: 0;
+        }
+
+        body {
+            font-family: 'Mitr', sans-serif;
+            background: linear-gradient(135deg, #ffc3a0 0%, #ffafbd 100%);
+            overflow-x: hidden;
+            -webkit-tap-highlight-color: transparent;
+            -webkit-user-select: none;
+            user-select: none;
+        }
+
+        button,
+        [role="button"] {
+            touch-action: manipulation;
+            cursor: pointer;
+        }
+
+        input,
+        textarea {
+            -webkit-user-select: text;
+            user-select: text;
+            font-size: 16px;
+        }
+
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background-color: #ff8fa3;
+            border-radius: 10px;
+        }
+
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.86);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 4px solid white;
+        }
+
+        .meter-container {
+            background: #e2e8f0;
+            border-radius: 9999px;
+            overflow: hidden;
+            height: 40px;
+            box-shadow: inset 0 2px 4px rgba(0,0,0,0.1);
+            position: relative;
+        }
+
+        .meter-fill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, #e2e8f0, #cbd5e1);
+            transition: width 0.8s cubic-bezier(0.4, 0, 0.2, 1), background-color 0.5s ease;
+            border-radius: 9999px;
+        }
+
+        .meter-text {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 94%;
+            text-align: center;
+            font-weight: 600;
+            color: #334155;
+            text-shadow: 1px 1px 0 white;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .bounce-anim {
+            animation: bounceIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        @keyframes bounceIn {
+            0% { transform: scale(0.5); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        .pulse-anim {
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+
+        .sound-pill {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 9999px;
+            padding: 0.25rem 0.75rem;
+            background: #e0f2fe;
+            color: #0369a1;
+            font-weight: 700;
+            font-size: 0.9rem;
+            margin: 0.15rem;
+        }
+
+        .safe-area {
+            padding-left: env(safe-area-inset-left);
+            padding-right: env(safe-area-inset-right);
+            padding-top: env(safe-area-inset-top);
+            padding-bottom: env(safe-area-inset-bottom);
+        }
+
+        /* ทำให้คำศัพท์ออกเสียงย่อ/ขยายพอดีกับกรอบทุกอุปกรณ์ */
+        #word-display {
+            width: 100%;
+            max-width: 100%;
+            padding-inline: 0.25rem;
+            white-space: nowrap;
+            overflow: visible;
+            text-wrap: nowrap;
+            letter-spacing: clamp(0.015em, 0.35vw, 0.09em);
+            font-size: clamp(2.6rem, 9vw, 5.8rem);
+            line-height: 0.95;
+        }
+
+        @media (min-width: 768px) {
+            #word-display {
+                font-size: clamp(3.4rem, 6.2vw, 6.2rem);
+            }
+        }
+
+        @media (min-width: 1024px) {
+            #word-display {
+                font-size: clamp(3.8rem, 5.8vw, 6.6rem);
+            }
+        }
+
+        @media (max-width: 767px) {
+            body {
+                overflow-y: auto;
+            }
+
+            #game-container {
+                min-height: 100dvh;
+                height: auto;
+            }
+
+            #word-display {
+                font-size: clamp(2.4rem, 14vw, 4.8rem);
+            }
+        }
+    </style>
+</head>
+<body class="min-h-screen w-screen flex items-center justify-center p-2 md:p-8 text-slate-800 safe-area">
+
+    <!-- Start Screen -->
+    <div id="start-screen" class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm transition-opacity duration-300 overflow-y-auto p-3 safe-area">
+        <div class="bg-white rounded-[2rem] p-6 md:p-9 max-w-4xl w-full text-center shadow-2xl bounce-anim border-8 border-pink-300 my-6">
+            <h1 class="text-3xl md:text-5xl font-bold text-pink-500 mb-3">Chinese Pronunciation 中文发音练习</h1>
+            <p class="text-base md:text-xl text-slate-600 mb-5">
+                ฝึกออกเสียงคำศัพท์ภาษาจีนกลางให้ชัดเจน<br class="hidden md:block">
+                คำไหนยังไม่ผ่าน ระบบจะให้พูดซ้ำจนกว่าจะผ่าน<br class="hidden md:block">
+                พูดถูก AI จะให้ผ่านและรับมงกุฎ 👑 ถ้าพลาดจะมีเขาปีศาจ 😈
+            </p>
+
+            <div class="rounded-3xl p-5 text-left mb-5 border-4 border-indigo-100 bg-gradient-to-br from-indigo-50 to-white shadow-sm">
+                <div class="flex items-center justify-between gap-3 mb-2">
+                    <h2 class="text-xl md:text-2xl font-bold text-indigo-500">แบบฝึกหัด: Chinese Pronunciation 中文发音练习</h2>
+                    <span class="bg-indigo-100 text-indigo-600 px-3 py-1 rounded-full font-bold text-sm">中文</span>
+                </div>
+                <p class="text-slate-600 mb-3">ฝึกออกเสียงคำศัพท์ภาษาจีนกลาง พร้อมคำแปลภาษาไทย</p>
+                <div class="text-sm leading-8 text-slate-700">
+                    <span class="sound-pill">你好 สวัสดี</span>
+                    <span class="sound-pill">谢谢 ขอบคุณ</span>
+                    <span class="sound-pill">老师 ครู</span>
+                    <span class="sound-pill">学生 นักเรียน</span>
+                    <span class="sound-pill">再见 ลาก่อน</span>
+                </div>
+            </div>
+
+            <div class="mb-5 text-left bg-pink-50 border-4 border-pink-100 rounded-3xl p-4 shadow-sm">
+                <label for="player-name-input" class="block text-lg md:text-xl font-bold text-pink-500 mb-2">ชื่อผู้เล่น</label>
+                <input id="player-name-input" type="text" maxlength="40" autocomplete="name" placeholder="พิมพ์ชื่อผู้เล่นก่อนเริ่มเกม" class="w-full rounded-2xl border-2 border-pink-200 bg-white px-4 py-3 text-lg md:text-xl text-slate-700 outline-none focus:border-pink-400 focus:ring-4 focus:ring-pink-100 transition">
+                <p class="text-sm text-slate-500 mt-2">ระบบจะแสดงชื่อในหน้าเกมและหน้าสรุปคะแนน</p>
+            </div>
+
+            <p class="text-sm text-red-500 mb-3 bg-red-50 p-3 rounded-xl">
+                * กรุณาอนุญาตให้ใช้งานกล้องและไมโครโฟน เปิดผ่าน HTTPS/GitHub Pages เท่านั้น
+            </p>
+
+            <p id="speech-support-note" class="hidden text-sm text-amber-700 mb-5 bg-amber-50 p-3 rounded-xl border border-amber-200">
+                ระบบนี้ใช้ AI ตรวจเสียงอัตโนมัติ หากเบราว์เซอร์ไม่รองรับ ให้เปิดด้วย Safari หรือ Chrome เวอร์ชันล่าสุด และอนุญาตไมโครโฟน
+            </p>
+
+            <button id="start-btn" type="button" class="bg-gradient-to-r from-pink-400 to-rose-500 hover:from-pink-500 hover:to-rose-600 active:scale-95 text-white font-bold py-4 px-10 rounded-full text-xl md:text-2xl shadow-lg transition transform hover:scale-105 pulse-anim">
+                เริ่มเล่นเกม!
+            </button>
+        </div>
+    </div>
+
+    <!-- Message Box -->
+    <div id="msg-box" class="fixed inset-0 z-[60] hidden items-center justify-center bg-black/50 backdrop-blur-sm p-3 safe-area">
+        <div class="bg-white rounded-3xl p-8 max-w-md text-center shadow-2xl">
+            <h2 id="msg-title" class="text-2xl font-bold text-slate-800 mb-4">ข้อความ</h2>
+            <p id="msg-text" class="text-lg text-slate-600 mb-6">รายละเอียด</p>
+            <button id="msg-ok-btn" type="button" class="bg-slate-800 hover:bg-slate-700 active:scale-95 text-white font-bold py-2 px-8 rounded-full text-lg shadow-md transition">
+                ตกลง
+            </button>
+        </div>
+    </div>
+
+    <!-- Main Game Container -->
+    <div class="w-full h-[calc(100dvh-1rem)] max-w-[1500px] flex flex-col md:flex-row gap-3 md:gap-6 opacity-0 transition-opacity duration-500" id="game-container">
+
+        <!-- Left Side -->
+        <div class="w-full md:w-1/2 flex flex-col gap-3 md:gap-6 flex-1 min-h-0">
+
+            <!-- Header Stats -->
+            <div class="glass-panel rounded-2xl md:rounded-3xl p-4 md:p-6 grid grid-cols-2 md:grid-cols-4 gap-2 items-center shadow-lg flex-shrink-0">
+                <div class="flex flex-col">
+                    <span class="text-slate-500 font-medium text-xs md:text-base">ข้อที่กำลังเล่น</span>
+                    <span class="text-xl md:text-3xl font-bold text-indigo-600" id="question-number">1 / 10</span>
+                </div>
+                <div class="text-center min-w-0">
+                    <span class="text-slate-500 font-medium text-xs md:text-base">ผู้เล่น</span>
+                    <div class="text-sm md:text-lg font-bold text-pink-500 truncate" id="player-name-display">-</div>
+                </div>
+                <div class="text-center min-w-0">
+                    <span class="text-slate-500 font-medium text-xs md:text-base">แบบฝึกหัด</span>
+                    <div class="text-sm md:text-lg font-bold text-slate-700 truncate" id="exercise-title">Chinese Pronunciation 中文发音练习</div>
+                </div>
+                <div class="flex flex-col text-right">
+                    <span class="text-slate-500 font-medium text-xs md:text-base">ผ่านแล้ว</span>
+                    <span class="text-xl md:text-3xl font-bold text-pink-500" id="total-score">0</span>
+                </div>
+            </div>
+
+            <!-- Question Card -->
+            <div class="glass-panel rounded-2xl md:rounded-3xl p-5 md:p-10 flex flex-col items-center justify-center shadow-lg flex-1 relative min-h-[390px] md:min-h-0">
+
+                <div id="status-badge" class="absolute top-4 md:top-6 px-4 py-1 md:px-6 md:py-2 rounded-full bg-blue-100 text-blue-600 font-bold text-sm md:text-lg shadow-sm border border-blue-200 transition-all duration-300 z-10">
+                    เตรียมตัว...
+                </div>
+
+                <div class="text-[3.5rem] md:text-[5rem] lg:text-[7rem] font-black text-slate-800 tracking-normal mb-0 md:mb-2 mt-12 md:mt-16 text-center drop-shadow-md transition-all duration-300 leading-tight" id="word-display">
+                    READY
+                </div>
+                <div class="text-base md:text-xl text-slate-500 mb-1 text-center" id="word-thai-translation">
+                    เตรียมพร้อม
+                </div>
+                <div class="text-sm md:text-lg text-indigo-500 font-bold mb-2 md:mb-8 text-center" id="word-hint">
+                    กดเริ่มเล่นเพื่อฝึกออกเสียงภาษาจีน
+                </div>
+
+                <div class="w-full max-w-md mt-auto flex-shrink-0">
+                    <div class="flex justify-between text-xs md:text-sm font-bold text-slate-500 mb-1 md:mb-2">
+                        <span>ความแม่นยำ</span>
+                        <span id="meter-percent-text">0%</span>
+                    </div>
+                    <div class="meter-container w-full h-8 md:h-10">
+                        <div id="meter-bar" class="meter-fill"></div>
+                        <div id="meter-status-text" class="meter-text text-xs md:text-base">รอสัญญาณเริ่มพูด...</div>
+                    </div>
+
+                    <div id="manual-controls" class="hidden grid grid-cols-2 gap-3 mt-4">
+                        <button id="manual-correct-btn" type="button" class="bg-green-500 hover:bg-green-600 active:scale-95 text-white font-bold py-3 px-4 rounded-2xl shadow-lg text-sm md:text-base">
+                            ถูกต้อง ✅
+                        </button>
+                        <button id="manual-wrong-btn" type="button" class="bg-red-500 hover:bg-red-600 active:scale-95 text-white font-bold py-3 px-4 rounded-2xl shadow-lg text-sm md:text-base">
+                            ยังไม่ผ่าน ❌
+                        </button>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- Right Side: AR Camera -->
+        <div class="w-full md:w-1/2 flex flex-col justify-center items-center flex-1 min-h-[300px] md:min-h-0">
+            <div class="glass-panel rounded-[1.5rem] md:rounded-[2rem] p-2 md:p-4 shadow-xl w-full h-full flex flex-col min-h-0">
+                <video id="input_video" class="hidden" autoplay playsinline muted></video>
+
+                <div id="webcam-container" class="w-full h-full relative rounded-xl md:rounded-[1.5rem] overflow-hidden bg-slate-800 border-[3px] md:border-[6px] border-white flex-1 min-h-[280px] md:min-h-0 shadow-[inset_0_2px_10px_rgba(0,0,0,0.3)]">
+                    <canvas id="output_canvas" class="absolute top-0 left-0 w-full h-full object-cover transform scale-x-[-1]"></canvas>
+
+                    <div id="cam-loading" class="absolute inset-0 flex flex-col items-center justify-center bg-slate-800 text-white z-10 p-4 text-center">
+                        <svg class="animate-spin h-8 w-8 md:h-10 md:w-10 text-pink-500 mb-3 md:mb-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                        </svg>
+                        <p id="cam-loading-text" class="font-medium text-sm md:text-lg">กดเริ่มเกมเพื่อเปิดกล้อง</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Final Score Screen -->
+    <div id="end-screen" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-md transition-opacity duration-500 p-3 safe-area">
+        <div class="bg-white rounded-[3rem] p-8 md:p-12 max-w-xl text-center shadow-[0_0_50px_rgba(236,72,153,0.5)] border-8 border-pink-400">
+            <h1 class="text-4xl md:text-5xl font-black text-transparent bg-clip-text bg-gradient-to-r from-pink-500 to-orange-400 mb-4">สรุปผลคะแนน!</h1>
+            <p class="text-lg md:text-xl text-pink-500 font-bold mb-2" id="final-player-name">ผู้เล่น</p>
+            <p class="text-xl md:text-2xl text-slate-600 mb-2">ผ่านครบทุกคำแล้ว</p>
+            <p class="text-base md:text-lg text-slate-500 mb-6">คำไหนไม่ผ่าน ระบบให้พูดซ้ำจนกว่าจะผ่าน</p>
+            <div class="text-[6rem] md:text-[8rem] font-black text-indigo-600 leading-none mb-8 drop-shadow-lg" id="final-score-text">
+                0/10
+            </div>
+            <button id="restart-btn" type="button" class="bg-gradient-to-r from-indigo-500 to-purple-600 hover:from-indigo-600 hover:to-purple-700 active:scale-95 text-white font-bold py-4 px-10 md:px-12 rounded-full text-xl md:text-2xl shadow-xl transition transform hover:scale-105">
+                เล่นใหม่อีกครั้ง
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // ------------------------------
+        // Safe helpers
+        // ------------------------------
+        const $ = (id) => document.getElementById(id);
+
+        function isIOSDevice() {
+            const ua = navigator.userAgent || navigator.vendor || window.opera || "";
+            const iPadOS13Up = navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1;
+            return /iPad|iPhone|iPod/i.test(ua) || iPadOS13Up;
+        }
+
+        // ------------------------------
+        // Sound effects
+        // ------------------------------
+        let audioCtx = null;
+        const sfx = {
+            init() {
+                try {
+                    const AudioClass = window.AudioContext || window.webkitAudioContext;
+                    if (!AudioClass) return;
+                    if (!audioCtx) audioCtx = new AudioClass();
+                    if (audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
+                } catch (err) {
+                    audioCtx = null;
+                }
+            },
+            playTone(freq, type, duration, vol = 0.08, delay = 0) {
+                try {
+                    if (!audioCtx) return;
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.type = type;
+                    osc.frequency.setValueAtTime(freq, audioCtx.currentTime + delay);
+                    gain.gain.setValueAtTime(vol, audioCtx.currentTime + delay);
+                    gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + delay + duration);
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.start(audioCtx.currentTime + delay);
+                    osc.stop(audioCtx.currentTime + delay + duration);
+                } catch (err) {}
+            },
+            click() { this.playTone(600, "sine", 0.1); },
+            tick() { this.playTone(440, "triangle", 0.1); },
+            go() { this.playTone(880, "triangle", 0.25); },
+            correct() {
+                this.playTone(523.25, "sine", 0.1, 0.08, 0);
+                this.playTone(659.25, "sine", 0.1, 0.08, 0.1);
+                this.playTone(783.99, "sine", 0.2, 0.08, 0.2);
+                this.playTone(1046.50, "sine", 0.35, 0.08, 0.3);
+            },
+            wrong() {
+                this.playTone(300, "sawtooth", 0.3, 0.08, 0);
+                this.playTone(250, "sawtooth", 0.4, 0.08, 0.2);
+            },
+            warning() {
+                this.playTone(400, "square", 0.2, 0.04, 0);
+                this.playTone(400, "square", 0.2, 0.04, 0.2);
+            },
+            fanfare() {
+                this.playTone(523.25, "triangle", 0.2, 0.08, 0);
+                this.playTone(659.25, "triangle", 0.2, 0.08, 0.2);
+                this.playTone(783.99, "triangle", 0.2, 0.08, 0.4);
+                this.playTone(1046.50, "triangle", 0.4, 0.08, 0.6);
+            },
+            gameOver() {
+                this.playTone(392.00, "sawtooth", 0.3, 0.08, 0);
+                this.playTone(349.23, "sawtooth", 0.3, 0.08, 0.3);
+                this.playTone(261.63, "sawtooth", 0.8, 0.08, 0.6);
+            }
+        };
+
+        // ------------------------------
+        // Game data
+        // ------------------------------
+        const exerciseTitle = "Chinese Pronunciation 中文发音练习";
+        const wordsList = [
+            { en: "你好", th: "สวัสดี", sound: "中文", hint: "ออกเสียงว่า nǐ hǎo", lang: "zh-CN" },
+            { en: "谢谢", th: "ขอบคุณ", sound: "中文", hint: "ออกเสียงว่า xiè xie", lang: "zh-CN" },
+            { en: "老师", th: "ครู", sound: "中文", hint: "ออกเสียงว่า lǎo shī", lang: "zh-CN" },
+            { en: "学生", th: "นักเรียน", sound: "中文", hint: "ออกเสียงว่า xué sheng", lang: "zh-CN" },
+            { en: "再见", th: "ลาก่อน", sound: "中文", hint: "ออกเสียงว่า zài jiàn", lang: "zh-CN" },
+            { en: "朋友", th: "เพื่อน", sound: "中文", hint: "ออกเสียงว่า péng you", lang: "zh-CN" },
+            { en: "学校", th: "โรงเรียน", sound: "中文", hint: "ออกเสียงว่า xué xiào", lang: "zh-CN" },
+            { en: "早上好", th: "สวัสดีตอนเช้า", sound: "中文", hint: "ออกเสียงว่า zǎo shang hǎo", lang: "zh-CN" },
+            { en: "对不起", th: "ขอโทษ", sound: "中文", hint: "ออกเสียงว่า duì bu qǐ", lang: "zh-CN" },
+            { en: "没关系", th: "ไม่เป็นไร", sound: "中文", hint: "ออกเสียงว่า méi guān xi", lang: "zh-CN" }
+        ];
+
+        // ------------------------------
+        // State
+        // ------------------------------
+        let currentWordIndex = 0;
+        let score = 0;
+        let playerName = "";
+        let gameState = "init";
+        let arState = "none";
+        let gameStarted = false;
+        let isListening = false;
+        let listeningTimeout = null;
+        let faceTrackingReady = false;
+        let simpleCameraLoop = null;
+
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        // ใช้ AI ตรวจเสียงอัตโนมัติเป็นหลัก รวมถึง iPad ที่รองรับ webkitSpeechRecognition
+        let manualMode = false;
+        let recognition = null;
+
+        // ------------------------------
+        // DOM
+        // ------------------------------
+        const startScreen = $("start-screen");
+        const gameContainer = $("game-container");
+        const startBtn = $("start-btn");
+        const restartBtn = $("restart-btn");
+        const playerNameInput = $("player-name-input");
+        const speechSupportNote = $("speech-support-note");
+        const manualControls = $("manual-controls");
+        const manualCorrectBtn = $("manual-correct-btn");
+        const manualWrongBtn = $("manual-wrong-btn");
+        const videoElement = $("input_video");
+        const canvasElement = $("output_canvas");
+        const canvasCtx = canvasElement.getContext("2d");
+
+        const uiQuestionNumber = $("question-number");
+        const uiTotalScore = $("total-score");
+        const uiExerciseTitle = $("exercise-title");
+        const uiPlayerName = $("player-name-display");
+        const uiWordDisplay = $("word-display");
+        const uiWordThai = $("word-thai-translation");
+        const uiWordHint = $("word-hint");
+        const uiStatusBadge = $("status-badge");
+        const uiMeterBar = $("meter-bar");
+        const uiMeterText = $("meter-status-text");
+        const uiMeterPercent = $("meter-percent-text");
+
+        function fitWordDisplayToFrame() {
+            if (!uiWordDisplay) return;
+
+            const parent = uiWordDisplay.parentElement;
+            const parentWidth = parent ? parent.clientWidth : uiWordDisplay.clientWidth;
+            const maxWidth = Math.max(220, parentWidth - 36);
+
+            uiWordDisplay.style.whiteSpace = "nowrap";
+            uiWordDisplay.style.wordBreak = "normal";
+            uiWordDisplay.style.overflowWrap = "normal";
+            uiWordDisplay.style.maxWidth = "100%";
+            uiWordDisplay.style.letterSpacing = "0.06em";
+
+            const vw = Math.max(document.documentElement.clientWidth || 0, window.innerWidth || 0);
+            let size = vw < 768 ? 78 : vw < 1024 ? 92 : 106;
+            const minSize = vw < 768 ? 38 : 46;
+
+            uiWordDisplay.style.fontSize = `${size}px`;
+
+            let guard = 0;
+            while (uiWordDisplay.scrollWidth > maxWidth && size > minSize && guard < 80) {
+                size -= 2;
+                uiWordDisplay.style.fontSize = `${size}px`;
+                guard++;
+            }
+
+            if (uiWordDisplay.scrollWidth > maxWidth) {
+                uiWordDisplay.style.letterSpacing = "0.02em";
+                while (uiWordDisplay.scrollWidth > maxWidth && size > 32 && guard < 120) {
+                    size -= 1;
+                    uiWordDisplay.style.fontSize = `${size}px`;
+                    guard++;
+                }
+            }
+        }
+
+        window.addEventListener("resize", () => {
+            window.requestAnimationFrame(fitWordDisplayToFrame);
+        });
+
+        window.addEventListener("orientationchange", () => {
+            setTimeout(fitWordDisplayToFrame, 300);
+        });
+
+        if (!SpeechRecognition) {
+            speechSupportNote.classList.remove("hidden");
+        }
+
+        // ------------------------------
+        // Message box
+        // ------------------------------
+        function showMsgBox(title, text) {
+            $("msg-title").innerText = title;
+            $("msg-text").innerText = text;
+            $("msg-box").classList.remove("hidden");
+            $("msg-box").classList.add("flex");
+        }
+
+        function closeMsgBox() {
+            sfx.click();
+            $("msg-box").classList.add("hidden");
+            $("msg-box").classList.remove("flex");
+        }
+
+        $("msg-ok-btn").addEventListener("click", closeMsgBox);
+        $("msg-ok-btn").addEventListener("touchend", (event) => {
+            event.preventDefault();
+            closeMsgBox();
+        }, { passive: false });
+
+        // ------------------------------
+        // Speech recognition
+        // ------------------------------
+        function setupSpeechRecognition() {
+            if (!SpeechRecognition) {
+                recognition = null;
+                speechSupportNote.classList.remove("hidden");
+                return;
+            }
+
+            try {
+                recognition = new SpeechRecognition();
+                recognition.continuous = false;
+                recognition.interimResults = true;
+                recognition.lang = "zh-CN";
+                recognition.maxAlternatives = 3;
+
+                let finalTranscript = "";
+                let bestConfidence = 0;
+
+                recognition.onstart = () => {
+                    finalTranscript = "";
+                    bestConfidence = 0;
+                };
+
+                recognition.onresult = (event) => {
+                    if (!isListening) return;
+
+                    for (let i = event.resultIndex; i < event.results.length; i++) {
+                        const result = event.results[i];
+                        const alt = result?.[0];
+                        if (!alt) continue;
+                        if (alt.confidence && alt.confidence > bestConfidence) bestConfidence = alt.confidence;
+                        if (result.isFinal) finalTranscript += ` ${alt.transcript}`;
+                    }
+                };
+
+                recognition.onerror = (event) => {
+                    console.warn("Speech recognition error:", event.error);
+                    if (!isListening) return;
+                    isListening = false;
+                    clearTimeout(listeningTimeout);
+
+                    if (event.error === "not-allowed" || event.error === "service-not-allowed") {
+                        showVoiceAIError("ไมโครโฟนถูกบล็อก กรุณาอนุญาตไมโครโฟน แล้วรีเฟรชหน้าเว็บ");
+                    } else if (event.error === "audio-capture") {
+                        showVoiceAIError("ไม่พบไมโครโฟน กรุณาตรวจสอบไมโครโฟนของอุปกรณ์");
+                    } else {
+                        processVoiceResult("", 0);
+                    }
+                };
+
+                recognition.onend = () => {
+                    if (!isListening) return;
+                    isListening = false;
+                    clearTimeout(listeningTimeout);
+                    processVoiceResult(finalTranscript.trim(), bestConfidence);
+                };
+            } catch (err) {
+                console.warn("Cannot setup speech recognition:", err);
+                recognition = null;
+                speechSupportNote.classList.remove("hidden");
+            }
+        }
+
+        // ------------------------------
+        // Camera / AR
+        // ------------------------------
+        function setCanvasSize() {
+            const container = $("webcam-container");
+            const rect = container.getBoundingClientRect();
+            const width = Math.max(320, Math.floor(rect.width || 640));
+            const height = Math.max(240, Math.floor(rect.height || 480));
+            if (canvasElement.width !== width || canvasElement.height !== height) {
+                canvasElement.width = width;
+                canvasElement.height = height;
+            }
+        }
+
+        function updateCameraOverlay(text, show = true) {
+            const overlay = $("cam-loading");
+            const label = $("cam-loading-text");
+            label.innerText = text;
+            overlay.style.display = show ? "flex" : "none";
+        }
+
+        async function initAR() {
+            updateCameraOverlay("กำลังเปิดกล้อง...", true);
+
+            // Try MediaPipe first. If it fails on iPad, fall back to a normal camera preview.
+            if (typeof FaceMesh !== "undefined" && typeof Camera !== "undefined") {
+                try {
+                    const faceMesh = new FaceMesh({
+                        locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh/${file}`
+                    });
+
+                    faceMesh.setOptions({
+                        maxNumFaces: 1,
+                        refineLandmarks: false,
+                        minDetectionConfidence: 0.5,
+                        minTrackingConfidence: 0.5
+                    });
+
+                    faceMesh.onResults(onARResults);
+
+                    const camera = new Camera(videoElement, {
+                        onFrame: async () => {
+                            await faceMesh.send({ image: videoElement });
+                        },
+                        width: 640,
+                        height: 480
+                    });
+
+                    await camera.start();
+                    faceTrackingReady = true;
+                    updateCameraOverlay("", false);
+                    return;
+                } catch (err) {
+                    console.warn("MediaPipe camera failed, using simple camera fallback:", err);
+                }
+            }
+
+            await initSimpleCameraFallback();
+        }
+
+        async function initSimpleCameraFallback() {
+            try {
+                if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                    throw new Error("getUserMedia not supported");
+                }
+
+                const stream = await navigator.mediaDevices.getUserMedia({
+                    video: { facingMode: "user" },
+                    audio: false
+                });
+
+                videoElement.srcObject = stream;
+                videoElement.muted = true;
+                videoElement.setAttribute("playsinline", "");
+                await videoElement.play();
+
+                faceTrackingReady = false;
+                updateCameraOverlay("", false);
+                drawSimpleCameraLoop();
+            } catch (err) {
+                console.warn("Simple camera fallback failed:", err);
+                updateCameraOverlay("เปิดกล้องไม่ได้ แต่ยังเล่นเกมได้ในโหมดกดให้คะแนน", true);
+                drawCameraPlaceholder();
+            }
+        }
+
+        function drawSimpleCameraLoop() {
+            setCanvasSize();
+            canvasCtx.save();
+            canvasCtx.clearRect(0, 0, canvasElement.width, canvasElement.height);
+
+            if (videoElement.readyState >= 2) {
+                canvasCtx.drawImage(videoElement, 0, 0, canvasElement.width, canvasElement.height);
+            } else {
+                drawCameraPlaceholder(false);
+            }
+
+            if (arState === "crown") {
+                drawFloatingCrown(canvasElement.width / 2, canvasElement.height * 0.22, canvasElement.width * 0.28);
+            } else if (arState === "horns") {
+                drawFloatingHorns(canvasElement.width / 2, canvasElement.height * 0.22, canvasElement.width * 0.32);
+            }
+
+            canvasCtx.restore();
+            simpleCameraLoop = requestAnimationFrame(drawSimpleCameraLoop);
+        }
+
+        function drawCameraPlaceholder(clear = true) {
+            setCanvasSize();
+            if (clear) canvasCtx.clearRect(0, 0, canvasElement.width, canvasElement.height);
+            canvasCtx.fillStyle = "#1e293b";
+            canvasCtx.fillRect(0, 0, canvasElement.width, canvasElement.height);
+            canvasCtx.fillStyle = "#ffffff";
+            canvasCtx.font = "bold 24px Mitr, sans-serif";
+            canvasCtx.textAlign = "center";
+            canvasCtx.fillText("Camera Preview", canvasElement.width / 2, canvasElement.height / 2 - 10);
+            canvasCtx.font = "16px Mitr, sans-serif";
+            canvasCtx.fillText("เกมยังเล่นได้ด้วยปุ่มให้คะแนน", canvasElement.width / 2, canvasElement.height / 2 + 26);
+        }
+
+        function onARResults(results) {
+            const imageWidth = results.image?.width || videoElement.videoWidth || 640;
+            const imageHeight = results.image?.height || videoElement.videoHeight || 480;
+            if (canvasElement.width !== imageWidth || canvasElement.height !== imageHeight) {
+                canvasElement.width = imageWidth;
+                canvasElement.height = imageHeight;
+            }
+
+            canvasCtx.save();
+            canvasCtx.clearRect(0, 0, canvasElement.width, canvasElement.height);
+            canvasCtx.drawImage(results.image, 0, 0, canvasElement.width, canvasElement.height);
+
+            if (arState === "horns") {
+                const gradient = canvasCtx.createRadialGradient(
+                    canvasElement.width / 2,
+                    canvasElement.height / 2,
+                    canvasElement.height / 4,
+                    canvasElement.width / 2,
+                    canvasElement.height / 2,
+                    canvasElement.height
+                );
+                gradient.addColorStop(0, "rgba(0,0,0,0.2)");
+                gradient.addColorStop(1, "rgba(50,0,0,0.8)");
+                canvasCtx.fillStyle = gradient;
+                canvasCtx.fillRect(0, 0, canvasElement.width, canvasElement.height);
+            }
+
+            if (results.multiFaceLandmarks && results.multiFaceLandmarks.length > 0) {
+                const landmarks = results.multiFaceLandmarks[0];
+                const forehead = landmarks[10];
+                const leftPoint = landmarks[234];
+                const rightPoint = landmarks[454];
+                const x = forehead.x * canvasElement.width;
+                const y = forehead.y * canvasElement.height;
+                const faceWidth = Math.abs(rightPoint.x - leftPoint.x) * canvasElement.width;
+
+                if (arState === "crown") {
+                    drawCrown(x, y, faceWidth * 1.2);
+                } else if (arState === "horns") {
+                    drawHorns(x, y, faceWidth * 1.3);
+                }
+            } else {
+                if (arState === "crown") drawFloatingCrown(canvasElement.width / 2, canvasElement.height * 0.22, canvasElement.width * 0.28);
+                if (arState === "horns") drawFloatingHorns(canvasElement.width / 2, canvasElement.height * 0.22, canvasElement.width * 0.32);
+            }
+
+            canvasCtx.restore();
+        }
+
+        function drawCrown(x, y, width) {
+            drawFloatingCrown(x, y - width * 0.48, width);
+        }
+
+        function drawFloatingCrown(x, y, width) {
+            const h = width * 0.55;
+            canvasCtx.save();
+            canvasCtx.translate(x, y);
+            canvasCtx.fillStyle = "#FFD700";
+            canvasCtx.strokeStyle = "#B8860B";
+            canvasCtx.lineWidth = Math.max(2, width * 0.025);
+            canvasCtx.lineJoin = "round";
+
+            canvasCtx.beginPath();
+            canvasCtx.moveTo(-width / 2, h);
+            canvasCtx.lineTo(-width / 2, h * 0.15);
+            canvasCtx.lineTo(-width / 4, h * 0.55);
+            canvasCtx.lineTo(0, -h * 0.18);
+            canvasCtx.lineTo(width / 4, h * 0.55);
+            canvasCtx.lineTo(width / 2, h * 0.15);
+            canvasCtx.lineTo(width / 2, h);
+            canvasCtx.closePath();
+            canvasCtx.fill();
+            canvasCtx.stroke();
+
+            canvasCtx.fillStyle = "#FF3366";
+            canvasCtx.beginPath();
+            canvasCtx.arc(0, h * 0.52, width / 15, 0, Math.PI * 2);
+            canvasCtx.fill();
+
+            canvasCtx.fillStyle = "#33CCFF";
+            canvasCtx.beginPath();
+            canvasCtx.arc(-width / 3, h * 0.68, width / 20, 0, Math.PI * 2);
+            canvasCtx.fill();
+            canvasCtx.beginPath();
+            canvasCtx.arc(width / 3, h * 0.68, width / 20, 0, Math.PI * 2);
+            canvasCtx.fill();
+            canvasCtx.restore();
+        }
+
+        function drawHorns(x, y, width) {
+            drawFloatingHorns(x, y - width * 0.18, width);
+        }
+
+        function drawFloatingHorns(x, y, width) {
+            const h = width * 0.5;
+            canvasCtx.save();
+            canvasCtx.translate(x, y);
+            canvasCtx.fillStyle = "#DC2626";
+            canvasCtx.strokeStyle = "#7F1D1D";
+            canvasCtx.lineWidth = Math.max(2, width * 0.018);
+
+            canvasCtx.beginPath();
+            canvasCtx.moveTo(-width / 4, h * 0.3);
+            canvasCtx.quadraticCurveTo(-width / 2, -h * 0.55, -width / 1.55, -h * 0.72);
+            canvasCtx.quadraticCurveTo(-width / 3, -h * 0.35, -width / 8, h * 0.3);
+            canvasCtx.closePath();
+            canvasCtx.fill();
+            canvasCtx.stroke();
+
+            canvasCtx.beginPath();
+            canvasCtx.moveTo(width / 4, h * 0.3);
+            canvasCtx.quadraticCurveTo(width / 2, -h * 0.55, width / 1.55, -h * 0.72);
+            canvasCtx.quadraticCurveTo(width / 3, -h * 0.35, width / 8, h * 0.3);
+            canvasCtx.closePath();
+            canvasCtx.fill();
+            canvasCtx.stroke();
+            canvasCtx.restore();
+        }
+
+        // ------------------------------
+        // Game logic
+        // ------------------------------
+        function bindTap(element, handler) {
+            let lastTouch = 0;
+
+            element.addEventListener("touchend", (event) => {
+                lastTouch = Date.now();
+                event.preventDefault();
+                handler(event);
+            }, { passive: false });
+
+            element.addEventListener("pointerup", (event) => {
+                if (Date.now() - lastTouch < 500) return;
+                handler(event);
+            });
+
+            element.addEventListener("click", (event) => {
+                if (Date.now() - lastTouch < 500) return;
+                handler(event);
+            });
+        }
+
+        bindTap(startBtn, beginGame);
+        playerNameInput.addEventListener("keydown", (event) => {
+            if (event.key === "Enter") beginGame(event);
+        });
+        bindTap(restartBtn, () => {
+            sfx.click();
+            window.location.reload();
+        });
+        bindTap(manualCorrectBtn, () => processManualResult(true));
+        bindTap(manualWrongBtn, () => processManualResult(false));
+
+        function beginGame(event) {
+            if (gameStarted) return;
+
+            const rawName = (playerNameInput.value || "").trim();
+            if (!rawName) {
+                showMsgBox("กรุณาใส่ชื่อผู้เล่น", "พิมพ์ชื่อผู้เล่นก่อนเริ่มเกมนะครับ");
+                playerNameInput.focus();
+                return;
+            }
+
+            playerName = rawName;
+            uiPlayerName.innerText = playerName;
+            gameStarted = true;
+
+            sfx.init();
+            sfx.click();
+            setupSpeechRecognition();
+
+            startBtn.disabled = true;
+            startBtn.innerText = "กำลังเริ่มเกม...";
+            startScreen.style.opacity = "0";
+
+            setTimeout(() => {
+                startScreen.style.display = "none";
+                gameContainer.style.opacity = "1";
+                initAR();
+                startGame();
+            }, 250);
+        }
+
+        function startGame() {
+            currentWordIndex = 0;
+            score = 0;
+            gameState = "ready";
+            arState = "none";
+            uiExerciseTitle.innerText = exerciseTitle;
+            uiPlayerName.innerText = playerName;
+            updateScoreUI();
+            nextQuestion();
+        }
+
+        function nextQuestion() {
+            manualControls.classList.add("hidden");
+
+            if (currentWordIndex >= wordsList.length) {
+                showEndScreen();
+                return;
+            }
+
+            gameState = "countdown";
+            arState = "none";
+
+            const currentWord = wordsList[currentWordIndex];
+            uiQuestionNumber.innerText = `${currentWordIndex + 1} / ${wordsList.length}`;
+            uiWordDisplay.innerText = currentWord.en;
+            fitWordDisplayToFrame();
+            window.requestAnimationFrame(fitWordDisplayToFrame);
+            uiWordThai.innerText = `${currentWord.th} • ${currentWord.sound}`;
+            uiWordHint.innerText = currentWord.hint;
+
+            uiWordDisplay.classList.remove("text-green-500", "text-red-500");
+            uiWordDisplay.classList.add("text-slate-800");
+            resetMeterUI();
+
+            let countdown = 3;
+            updateStatusBadge(`เตรียมตัว... ${countdown}`, "bg-blue-100", "text-blue-600", "border-blue-200");
+            sfx.tick();
+
+            const countInterval = setInterval(() => {
+                countdown--;
+                if (countdown > 0) {
+                    sfx.tick();
+                    updateStatusBadge(`เตรียมตัว... ${countdown}`, "bg-blue-100", "text-blue-600", "border-blue-200");
+                } else {
+                    clearInterval(countInterval);
+                    sfx.go();
+                    startListening();
+                }
+            }, 900);
+        }
+
+        function startListening() {
+            manualControls.classList.add("hidden");
+
+            if (!SpeechRecognition || !recognition) {
+                showVoiceAIError("เบราว์เซอร์นี้ไม่รองรับ AI ตรวจเสียงอัตโนมัติ กรุณาเปิดด้วย Safari หรือ Chrome เวอร์ชันล่าสุด");
+                return;
+            }
+
+            gameState = "listening";
+            updateStatusBadge("🤖 AI กำลังฟัง", "bg-yellow-100", "text-yellow-600", "border-yellow-200");
+            uiMeterText.innerText = "พูดคำศัพท์ภาษาจีนให้ชัดเจน...";
+            uiMeterText.style.color = "#854d0e";
+            uiMeterBar.style.background = "linear-gradient(90deg, #fef08a, #facc15)";
+            uiMeterBar.style.width = "100%";
+            uiMeterBar.classList.add("pulse-anim");
+
+            try {
+                const currentWord = wordsList[currentWordIndex];
+                recognition.lang = currentWord.lang || "zh-CN";
+                isListening = true;
+                recognition.start();
+
+                listeningTimeout = setTimeout(() => {
+                    if (isListening) {
+                        try { recognition.stop(); } catch (err) {}
+                    }
+                }, 6000);
+            } catch (err) {
+                console.warn("Cannot start recognition:", err);
+                isListening = false;
+                showVoiceAIError("AI ตรวจเสียงเริ่มไม่ได้ กรุณากดรีเฟรช แล้วอนุญาตไมโครโฟนอีกครั้ง");
+            }
+        }
+
+        function showVoiceAIError(message) {
+            gameState = "voice-error";
+            uiMeterBar.classList.remove("pulse-anim");
+            uiMeterBar.style.background = "linear-gradient(90deg, #fca5a5, #ef4444)";
+            uiMeterBar.style.width = "100%";
+            uiMeterPercent.innerText = "AI";
+            uiMeterText.innerText = message;
+            uiMeterText.style.color = "#7f1d1d";
+            updateStatusBadge("⚠️ AI ตรวจเสียงไม่พร้อม", "bg-red-100", "text-red-600", "border-red-200");
+            speechSupportNote.classList.remove("hidden");
+        }
+
+        function enableManualMode(message) {
+            // เก็บไว้เพื่อความเข้ากันได้กับโค้ดเดิม แต่เวอร์ชันนี้ไม่ใช้โหมดกดคะแนนเอง
+            manualMode = false;
+            if (message) uiMeterText.innerText = message;
+        }
+
+        function showManualScoring() {
+            showVoiceAIError("เวอร์ชันนี้ตั้งค่าให้ AI ตรวจเสียงเท่านั้น ไม่ใช้โหมดกดคะแนนเอง");
+        }
+
+        function processManualResult(isCorrect) {
+            // ไม่ใช้โหมดกดคะแนนเองในเวอร์ชัน AI-only
+        }
+
+        function normalizeWord(text) {
+            return (text || "")
+                .toString()
+                .toLowerCase()
+                .normalize("NFKC")
+                .replace(/[\s\p{P}\p{S}_]+/gu, "");
+        }
+
+        function levenshteinDistance(a, b) {
+            const dp = Array.from({ length: a.length + 1 }, () => Array(b.length + 1).fill(0));
+            for (let i = 0; i <= a.length; i++) dp[i][0] = i;
+            for (let j = 0; j <= b.length; j++) dp[0][j] = j;
+            for (let i = 1; i <= a.length; i++) {
+                for (let j = 1; j <= b.length; j++) {
+                    const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+                    dp[i][j] = Math.min(dp[i - 1][j] + 1, dp[i][j - 1] + 1, dp[i - 1][j - 1] + cost);
+                }
+            }
+            return dp[a.length][b.length];
+        }
+
+        function getAcceptedForms(wordObj) {
+            const forms = [wordObj.en];
+            if (Array.isArray(wordObj.aliases)) forms.push(...wordObj.aliases);
+            return forms.map(normalizeWord).filter(Boolean);
+        }
+
+        function calculatePronunciationScore(spoken, wordObj, confidence) {
+            const spokenClean = normalizeWord(spoken);
+            const targetClean = normalizeWord(wordObj.en);
+            const acceptedForms = getAcceptedForms(wordObj);
+            if (!spokenClean) return 0;
+
+            // ตรงคำเป้าหมาย หรือ AI ถอดเสียงออกมาเป็นรูปที่ออกเสียงใกล้เคียง เช่น teach is = teaches
+            if (acceptedForms.some(form => spokenClean === form || spokenClean.includes(form))) {
+                const safeConfidence = confidence > 0 ? confidence : 0.9;
+                return Math.min(100, Math.floor(88 + safeConfidence * 12));
+            }
+
+            // สำหรับคำภาษาอังกฤษ สามารถกันกรณีได้ยินคำฐานแต่ไม่มีเสียงท้ายได้
+            if ((wordObj.lang || "").startsWith("en")) {
+                const baseNoS = targetClean.replace(/(?:es|s)$/i, "");
+                if (baseNoS && baseNoS !== targetClean && (spokenClean === baseNoS || spokenClean.includes(baseNoS))) {
+                    return 55;
+                }
+            }
+
+            const distance = levenshteinDistance(spokenClean, targetClean);
+            const similarity = Math.max(0, 1 - distance / Math.max(spokenClean.length, targetClean.length));
+            const score = Math.floor(similarity * 100);
+
+            // จำกัดคะแนนกรณีไม่ตรง เพื่อไม่ให้คำผิดผ่าน 80% ง่ายเกินไป
+            return Math.min(79, score);
+        }
+
+        function processVoiceResult(transcript, confidence) {
+            uiMeterBar.classList.remove("pulse-anim");
+            gameState = "result";
+
+            if (!transcript || !transcript.trim()) {
+                sfx.warning();
+                uiMeterBar.style.background = "linear-gradient(90deg, #fef08a, #facc15)";
+                uiMeterBar.style.width = "100%";
+                uiMeterText.innerText = "ไม่ได้ยินเสียงเลย พูดคำเดิมอีกครั้งนะ!";
+                uiMeterText.style.color = "#854d0e";
+                updateStatusBadge("⚠️ ไม่ได้ยินเสียง", "bg-yellow-100", "text-yellow-700", "border-yellow-200");
+
+                setTimeout(() => {
+                    nextQuestion();
+                }, 2200);
+                return;
+            }
+
+            const currentWord = wordsList[currentWordIndex];
+            const percentage = calculatePronunciationScore(transcript, currentWord, confidence);
+            processScoredResult(percentage, transcript);
+        }
+
+        function processScoredResult(percentage, displayText) {
+            uiMeterBar.classList.remove("pulse-anim");
+            gameState = "result";
+
+            const finalPercent = Math.max(0, Math.min(100, Math.floor(percentage)));
+            const isCorrect = finalPercent >= 80;
+            uiMeterPercent.innerText = `${finalPercent}%`;
+            uiMeterBar.style.width = `${finalPercent}%`;
+
+            uiWordDisplay.classList.remove("text-green-500", "text-red-500", "text-slate-800");
+
+            if (isCorrect) {
+                sfx.correct();
+                uiMeterBar.style.background = "linear-gradient(90deg, #86efac, #22c55e)";
+                uiMeterText.innerText = `เยี่ยมมาก! (${displayText})`;
+                uiMeterText.style.color = "#14532d";
+                updateStatusBadge("✅ ถูกต้อง!", "bg-green-100", "text-green-600", "border-green-200");
+                uiWordDisplay.classList.add("text-green-500");
+                score++;
+                updateScoreUI();
+                arState = "crown";
+                triggerFireworks();
+            } else {
+                sfx.wrong();
+                uiMeterBar.style.background = "linear-gradient(90deg, #fca5a5, #ef4444)";
+                uiMeterText.innerText = `ยังไม่ผ่าน (${displayText}) — พูดคำเดิมซ้ำอีกครั้ง`;
+                uiMeterText.style.color = "#7f1d1d";
+                updateStatusBadge("❌ พูดซ้ำจนกว่าจะผ่าน", "bg-red-100", "text-red-600", "border-red-200");
+                uiWordDisplay.classList.add("text-red-500");
+                arState = "horns";
+            }
+
+            setTimeout(() => {
+                if (isCorrect) {
+                    currentWordIndex++;
+                }
+                nextQuestion();
+            }, isCorrect ? 2500 : 2200);
+        }
+
+        // ------------------------------
+        // UI helpers
+        // ------------------------------
+        function updateScoreUI() {
+            uiTotalScore.innerText = score;
+            uiTotalScore.classList.remove("bounce-anim");
+            void uiTotalScore.offsetWidth;
+            uiTotalScore.classList.add("bounce-anim");
+        }
+
+        function updateStatusBadge(text, bgClass, textClass, borderClass) {
+            uiStatusBadge.className = `absolute top-4 md:top-6 px-4 py-1 md:px-6 md:py-2 rounded-full font-bold text-sm md:text-lg shadow-sm border transition-all duration-300 z-10 ${bgClass} ${textClass} ${borderClass}`;
+            uiStatusBadge.innerText = text;
+        }
+
+        function resetMeterUI() {
+            uiMeterBar.style.width = "0%";
+            uiMeterBar.style.background = "linear-gradient(90deg, #e2e8f0, #cbd5e1)";
+            uiMeterBar.classList.remove("pulse-anim");
+            uiMeterText.innerText = "รอสัญญาณ AI ตรวจเสียง...";
+            uiMeterText.style.color = "#475569";
+            uiMeterPercent.innerText = "0%";
+        }
+
+        function triggerFireworks() {
+            if (typeof confetti === "undefined") return;
+            const duration = 1600;
+            const end = Date.now() + duration;
+
+            (function frame() {
+                confetti({
+                    particleCount: 5,
+                    angle: 60,
+                    spread: 55,
+                    origin: { x: 0 },
+                    colors: ["#ff0000", "#00ff00", "#0000ff", "#ffff00", "#ff00ff"]
+                });
+                confetti({
+                    particleCount: 5,
+                    angle: 120,
+                    spread: 55,
+                    origin: { x: 1 },
+                    colors: ["#ff0000", "#00ff00", "#0000ff", "#ffff00", "#ff00ff"]
+                });
+
+                if (Date.now() < end) {
+                    requestAnimationFrame(frame);
+                }
+            })();
+        }
+
+        function showEndScreen() {
+            gameState = "end";
+            manualControls.classList.add("hidden");
+            $("final-player-name").innerText = playerName || "ผู้เล่น";
+            $("final-score-text").innerText = `${score}/${wordsList.length}`;
+            $("end-screen").classList.remove("hidden");
+            $("end-screen").classList.add("flex");
+
+            setTimeout(() => {
+                const passingScore = Math.ceil(wordsList.length * 0.8);
+                if (score >= passingScore) {
+                    sfx.fanfare();
+                    triggerFireworks();
+                    setTimeout(triggerFireworks, 900);
+                } else {
+                    sfx.gameOver();
+                }
+            }, 100);
+        }
+
+        window.addEventListener("resize", () => {
+            setCanvasSize();
+        });
+
+        // Initial canvas placeholder
+        drawCameraPlaceholder();
+    </script>
+</body>
+</html>
