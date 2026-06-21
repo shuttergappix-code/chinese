@@ -3,33 +3,17 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <title>Chinese Pronunciation 中文发音练习</title>
+    <title>AR Multi-Language Pronunciation Game</title>
 
-    <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
-
-    <!-- Google Fonts -->
     <link href="https://fonts.googleapis.com/css2?family=Mitr:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-
-    <!-- Canvas Confetti -->
     <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
-
-    <!-- MediaPipe FaceMesh -->
     <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
     <script src="https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh/face_mesh.js" crossorigin="anonymous"></script>
 
     <style>
-        * {
-            box-sizing: border-box;
-        }
-
-        html,
-        body {
-            width: 100%;
-            min-height: 100%;
-            margin: 0;
-        }
-
+        * { box-sizing: border-box; }
+        html, body { width: 100%; min-height: 100%; margin: 0; }
         body {
             font-family: 'Mitr', sans-serif;
             background: linear-gradient(135deg, #ffc3a0 0%, #ffafbd 100%);
@@ -38,28 +22,10 @@
             -webkit-user-select: none;
             user-select: none;
         }
-
-        button,
-        [role="button"] {
-            touch-action: manipulation;
-            cursor: pointer;
-        }
-
-        input,
-        textarea {
-            -webkit-user-select: text;
-            user-select: text;
-            font-size: 16px;
-        }
-
-        ::-webkit-scrollbar {
-            width: 8px;
-        }
-
-        ::-webkit-scrollbar-thumb {
-            background-color: #ff8fa3;
-            border-radius: 10px;
-        }
+        button, [role="button"] { touch-action: manipulation; cursor: pointer; }
+        input, textarea, select { -webkit-user-select: text; user-select: text; font-size: 16px; }
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-thumb { background-color: #ff8fa3; border-radius: 10px; }
 
         .glass-panel {
             background: rgba(255, 255, 255, 0.86);
@@ -67,7 +33,6 @@
             -webkit-backdrop-filter: blur(10px);
             border: 4px solid white;
         }
-
         .meter-container {
             background: #e2e8f0;
             border-radius: 9999px;
@@ -76,7 +41,6 @@
             box-shadow: inset 0 2px 4px rgba(0,0,0,0.1);
             position: relative;
         }
-
         .meter-fill {
             height: 100%;
             width: 0%;
@@ -84,143 +48,140 @@
             transition: width 0.8s cubic-bezier(0.4, 0, 0.2, 1), background-color 0.5s ease;
             border-radius: 9999px;
         }
-
         .meter-text {
             position: absolute;
-            top: 50%;
-            left: 50%;
-            transform: translate(-50%, -50%);
-            width: 94%;
-            text-align: center;
-            font-weight: 600;
-            color: #334155;
-            text-shadow: 1px 1px 0 white;
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
+            top: 50%; left: 50%; transform: translate(-50%, -50%);
+            width: 94%; text-align: center; font-weight: 600; color: #334155;
+            text-shadow: 1px 1px 0 white; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
         }
-
-        .bounce-anim {
-            animation: bounceIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-        }
-
-        @keyframes bounceIn {
-            0% { transform: scale(0.5); opacity: 0; }
-            100% { transform: scale(1); opacity: 1; }
-        }
-
-        .pulse-anim {
-            animation: pulse 1.5s infinite;
-        }
-
-        @keyframes pulse {
-            0% { transform: scale(1); }
-            50% { transform: scale(1.05); }
-            100% { transform: scale(1); }
-        }
-
-        .sound-pill {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            border-radius: 9999px;
-            padding: 0.25rem 0.75rem;
-            background: #e0f2fe;
-            color: #0369a1;
-            font-weight: 700;
-            font-size: 0.9rem;
-            margin: 0.15rem;
-        }
-
+        .bounce-anim { animation: bounceIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+        @keyframes bounceIn { 0% { transform: scale(0.5); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+        .pulse-anim { animation: pulse 1.5s infinite; }
+        @keyframes pulse { 0% { transform: scale(1); } 50% { transform: scale(1.05); } 100% { transform: scale(1); } }
         .safe-area {
-            padding-left: env(safe-area-inset-left);
-            padding-right: env(safe-area-inset-right);
-            padding-top: env(safe-area-inset-top);
-            padding-bottom: env(safe-area-inset-bottom);
+            padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right);
+            padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom);
         }
-
-        /* ทำให้คำศัพท์ออกเสียงย่อ/ขยายพอดีกับกรอบทุกอุปกรณ์ */
+        .word-chip {
+            display: inline-flex; align-items: center; gap: 0.35rem;
+            border-radius: 9999px; padding: 0.25rem 0.75rem;
+            background: #e0f2fe; color: #0369a1; font-weight: 700; font-size: 0.9rem; margin: 0.15rem;
+        }
+        .lang-badge {
+            display: inline-flex; align-items: center; justify-content: center;
+            border-radius: 9999px; padding: 0.15rem 0.55rem;
+            background: #ede9fe; color: #6d28d9; font-weight: 800; font-size: 0.75rem;
+        }
         #word-display {
-            width: 100%;
-            max-width: 100%;
-            padding-inline: 0.25rem;
-            white-space: nowrap;
-            overflow: visible;
-            text-wrap: nowrap;
+            width: 100%; max-width: 100%; padding-inline: 0.25rem;
+            white-space: nowrap; overflow: visible; text-wrap: nowrap;
             letter-spacing: clamp(0.015em, 0.35vw, 0.09em);
-            font-size: clamp(2.6rem, 9vw, 5.8rem);
-            line-height: 0.95;
+            font-size: clamp(2.6rem, 9vw, 5.8rem); line-height: 0.95;
         }
-
-        @media (min-width: 768px) {
-            #word-display {
-                font-size: clamp(3.4rem, 6.2vw, 6.2rem);
-            }
-        }
-
-        @media (min-width: 1024px) {
-            #word-display {
-                font-size: clamp(3.8rem, 5.8vw, 6.6rem);
-            }
-        }
-
+        @media (min-width: 768px) { #word-display { font-size: clamp(3.4rem, 6.2vw, 6.2rem); } }
+        @media (min-width: 1024px) { #word-display { font-size: clamp(3.8rem, 5.8vw, 6.6rem); } }
         @media (max-width: 767px) {
-            body {
-                overflow-y: auto;
-            }
-
-            #game-container {
-                min-height: 100dvh;
-                height: auto;
-            }
-
-            #word-display {
-                font-size: clamp(2.4rem, 14vw, 4.8rem);
-            }
+            body { overflow-y: auto; }
+            #game-container { min-height: 100dvh; height: auto; }
+            #word-display { font-size: clamp(2.4rem, 14vw, 4.8rem); }
+            .start-grid { grid-template-columns: 1fr; }
         }
     </style>
 </head>
 <body class="min-h-screen w-screen flex items-center justify-center p-2 md:p-8 text-slate-800 safe-area">
 
     <!-- Start Screen -->
-    <div id="start-screen" class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm transition-opacity duration-300 overflow-y-auto p-3 safe-area">
-        <div class="bg-white rounded-[2rem] p-6 md:p-9 max-w-4xl w-full text-center shadow-2xl bounce-anim border-8 border-pink-300 my-6">
-            <h1 class="text-3xl md:text-5xl font-bold text-pink-500 mb-3">Chinese Pronunciation 中文发音练习</h1>
+    <div id="start-screen" class="fixed inset-0 z-50 flex items-start md:items-center justify-center bg-black/60 backdrop-blur-sm transition-opacity duration-300 overflow-y-auto p-3 safe-area">
+        <div class="bg-white rounded-[2rem] p-5 md:p-8 max-w-6xl w-full text-center shadow-2xl bounce-anim border-8 border-pink-300 my-4 md:my-6">
+            <h1 class="text-3xl md:text-5xl font-bold text-pink-500 mb-2">AR Pronunciation Game</h1>
             <p class="text-base md:text-xl text-slate-600 mb-5">
-                ฝึกออกเสียงคำศัพท์ภาษาจีนกลางให้ชัดเจน<br class="hidden md:block">
-                คำไหนยังไม่ผ่าน ระบบจะให้พูดซ้ำจนกว่าจะผ่าน<br class="hidden md:block">
-                พูดถูก AI จะให้ผ่านและรับมงกุฎ 👑 ถ้าพลาดจะมีเขาปีศาจ 😈
+                เพิ่ม/ลบ/แก้ไขคำศัพท์ในแอปได้เอง บันทึกไว้ใช้ซ้ำ และฝึกออกเสียงด้วย AI<br class="hidden md:block">
+                คำไหนยังไม่ผ่าน ระบบจะให้พูดซ้ำจนกว่าจะผ่าน 👑 😈
             </p>
 
-            <div class="rounded-3xl p-5 text-left mb-5 border-4 border-indigo-100 bg-gradient-to-br from-indigo-50 to-white shadow-sm">
-                <div class="flex items-center justify-between gap-3 mb-2">
-                    <h2 class="text-xl md:text-2xl font-bold text-indigo-500">แบบฝึกหัด: Chinese Pronunciation 中文发音练习</h2>
-                    <span class="bg-indigo-100 text-indigo-600 px-3 py-1 rounded-full font-bold text-sm">中文</span>
-                </div>
-                <p class="text-slate-600 mb-3">ฝึกออกเสียงคำศัพท์ภาษาจีนกลาง พร้อมคำแปลภาษาไทย</p>
-                <div class="text-sm leading-8 text-slate-700">
-                    <span class="sound-pill">你好 สวัสดี</span>
-                    <span class="sound-pill">谢谢 ขอบคุณ</span>
-                    <span class="sound-pill">老师 ครู</span>
-                    <span class="sound-pill">学生 นักเรียน</span>
-                    <span class="sound-pill">再见 ลาก่อน</span>
-                </div>
-            </div>
+            <div class="grid start-grid grid-cols-1 lg:grid-cols-[0.9fr_1.1fr] gap-4 text-left mb-5">
+                <div class="space-y-4">
+                    <div class="bg-pink-50 border-4 border-pink-100 rounded-3xl p-4 shadow-sm">
+                        <label for="player-name-input" class="block text-lg md:text-xl font-bold text-pink-500 mb-2">ชื่อผู้เล่น</label>
+                        <input id="player-name-input" type="text" maxlength="40" autocomplete="name" placeholder="พิมพ์ชื่อผู้เล่นก่อนเริ่มเกม" class="w-full rounded-2xl border-2 border-pink-200 bg-white px-4 py-3 text-lg md:text-xl text-slate-700 outline-none focus:border-pink-400 focus:ring-4 focus:ring-pink-100 transition">
+                        <p class="text-sm text-slate-500 mt-2">ระบบจะแสดงชื่อในหน้าเกมและหน้าสรุปคะแนน</p>
+                    </div>
 
-            <div class="mb-5 text-left bg-pink-50 border-4 border-pink-100 rounded-3xl p-4 shadow-sm">
-                <label for="player-name-input" class="block text-lg md:text-xl font-bold text-pink-500 mb-2">ชื่อผู้เล่น</label>
-                <input id="player-name-input" type="text" maxlength="40" autocomplete="name" placeholder="พิมพ์ชื่อผู้เล่นก่อนเริ่มเกม" class="w-full rounded-2xl border-2 border-pink-200 bg-white px-4 py-3 text-lg md:text-xl text-slate-700 outline-none focus:border-pink-400 focus:ring-4 focus:ring-pink-100 transition">
-                <p class="text-sm text-slate-500 mt-2">ระบบจะแสดงชื่อในหน้าเกมและหน้าสรุปคะแนน</p>
+                    <div class="rounded-3xl p-4 border-4 border-indigo-100 bg-gradient-to-br from-indigo-50 to-white shadow-sm">
+                        <div class="flex items-center justify-between gap-3 mb-2">
+                            <h2 class="text-xl md:text-2xl font-bold text-indigo-500">ชุดคำศัพท์ปัจจุบัน</h2>
+                            <span id="vocab-count-badge" class="bg-indigo-100 text-indigo-600 px-3 py-1 rounded-full font-bold text-sm">0 คำ</span>
+                        </div>
+                        <p class="text-slate-600 mb-3">ตัวอย่างคำศัพท์ 5 คำแรก</p>
+                        <div id="sample-word-chips" class="text-sm leading-8 text-slate-700"></div>
+                        <p id="save-status" class="text-sm text-emerald-600 font-bold mt-3">พร้อมใช้งาน</p>
+                    </div>
+
+                    <div class="rounded-3xl p-4 border-4 border-amber-100 bg-amber-50 shadow-sm">
+                        <h3 class="text-lg font-bold text-amber-700 mb-2">นำเข้าหลายคำพร้อมกัน</h3>
+                        <p class="text-xs text-slate-500 mb-2">รูปแบบ: คำศัพท์ | คำแปล | ภาษา | คำใบ้</p>
+                        <textarea id="bulk-input" rows="5" class="w-full rounded-2xl border-2 border-amber-200 bg-white px-3 py-2 text-sm outline-none focus:border-amber-400" placeholder="你好 | สวัสดี | zh-CN | พูดว่า หนีห่าว&#10;谢谢 | ขอบคุณ | zh-CN | พูดว่า เซี่ยเซี่ย"></textarea>
+                        <button id="bulk-import-btn" type="button" class="mt-2 w-full bg-amber-500 hover:bg-amber-600 active:scale-95 text-white font-bold py-2 px-4 rounded-2xl shadow transition">นำเข้าจากข้อความ</button>
+                    </div>
+                </div>
+
+                <div class="rounded-3xl p-4 border-4 border-sky-100 bg-sky-50 shadow-sm">
+                    <h2 class="text-xl md:text-2xl font-bold text-sky-600 mb-3">จัดการคำศัพท์</h2>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3 mb-3">
+                        <div>
+                            <label class="block text-sm font-bold text-slate-600 mb-1">คำศัพท์ที่ให้พูด</label>
+                            <input id="vocab-word-input" type="text" placeholder="เช่น 你好" class="w-full rounded-2xl border-2 border-sky-200 bg-white px-3 py-2 outline-none focus:border-sky-400">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-bold text-slate-600 mb-1">คำแปลภาษาไทย</label>
+                            <input id="vocab-th-input" type="text" placeholder="เช่น สวัสดี" class="w-full rounded-2xl border-2 border-sky-200 bg-white px-3 py-2 outline-none focus:border-sky-400">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-bold text-slate-600 mb-1">ภาษา</label>
+                            <select id="vocab-lang-input" class="w-full rounded-2xl border-2 border-sky-200 bg-white px-3 py-2 outline-none focus:border-sky-400">
+                                <option value="zh-CN">จีนกลาง zh-CN</option>
+                                <option value="en-US">อังกฤษ en-US</option>
+                                <option value="ja-JP">ญี่ปุ่น ja-JP</option>
+                                <option value="km-KH">เขมร km-KH</option>
+                                <option value="th-TH">ไทย th-TH</option>
+                                <option value="custom">กำหนดเอง</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-bold text-slate-600 mb-1">รหัสภาษาเอง</label>
+                            <input id="custom-lang-input" type="text" placeholder="เช่น ko-KR, fr-FR" class="w-full rounded-2xl border-2 border-sky-200 bg-white px-3 py-2 outline-none focus:border-sky-400" disabled>
+                        </div>
+                        <div class="md:col-span-2">
+                            <label class="block text-sm font-bold text-slate-600 mb-1">คำใบ้ / หมวดหมู่</label>
+                            <input id="vocab-hint-input" type="text" placeholder="เช่น พูดว่า หนีห่าว / Greetings" class="w-full rounded-2xl border-2 border-sky-200 bg-white px-3 py-2 outline-none focus:border-sky-400">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 md:grid-cols-4 gap-2 mb-4">
+                        <button id="add-vocab-btn" type="button" class="bg-sky-500 hover:bg-sky-600 active:scale-95 text-white font-bold py-2 px-3 rounded-2xl shadow transition">เพิ่มคำ</button>
+                        <button id="cancel-edit-btn" type="button" class="hidden bg-slate-500 hover:bg-slate-600 active:scale-95 text-white font-bold py-2 px-3 rounded-2xl shadow transition">ยกเลิกแก้ไข</button>
+                        <button id="save-vocab-btn" type="button" class="bg-emerald-500 hover:bg-emerald-600 active:scale-95 text-white font-bold py-2 px-3 rounded-2xl shadow transition">บันทึก</button>
+                        <button id="reset-sample-btn" type="button" class="bg-purple-500 hover:bg-purple-600 active:scale-95 text-white font-bold py-2 px-3 rounded-2xl shadow transition">โหลดตัวอย่าง</button>
+                    </div>
+
+                    <div class="grid grid-cols-2 md:grid-cols-4 gap-2 mb-3">
+                        <button id="export-json-btn" type="button" class="bg-indigo-500 hover:bg-indigo-600 active:scale-95 text-white font-bold py-2 px-3 rounded-2xl shadow transition">Export JSON</button>
+                        <label for="import-json-file" class="bg-orange-500 hover:bg-orange-600 active:scale-95 text-white font-bold py-2 px-3 rounded-2xl shadow transition text-center">Import JSON</label>
+                        <input id="import-json-file" type="file" accept="application/json,.json" class="hidden">
+                        <button id="clear-vocab-btn" type="button" class="bg-red-500 hover:bg-red-600 active:scale-95 text-white font-bold py-2 px-3 rounded-2xl shadow transition">ล้างทั้งหมด</button>
+                    </div>
+
+                    <div id="vocab-list" class="max-h-[290px] overflow-y-auto rounded-2xl bg-white border-2 border-sky-100 p-2 space-y-2"></div>
+                </div>
             </div>
 
             <p class="text-sm text-red-500 mb-3 bg-red-50 p-3 rounded-xl">
-                * กรุณาอนุญาตให้ใช้งานกล้องและไมโครโฟน เปิดผ่าน HTTPS/GitHub Pages เท่านั้น
+                * กรุณาอนุญาตกล้องและไมโครโฟน เปิดผ่าน HTTPS/GitHub Pages เท่านั้น
             </p>
-
             <p id="speech-support-note" class="hidden text-sm text-amber-700 mb-5 bg-amber-50 p-3 rounded-xl border border-amber-200">
-                ระบบนี้ใช้ AI ตรวจเสียงอัตโนมัติ หากเบราว์เซอร์ไม่รองรับ ให้เปิดด้วย Safari หรือ Chrome เวอร์ชันล่าสุด และอนุญาตไมโครโฟน
+                อุปกรณ์หรือเบราว์เซอร์นี้อาจไม่รองรับ AI ตรวจเสียงอัตโนมัติ แนะนำให้ใช้ Chrome หรือ Safari เวอร์ชันล่าสุด
             </p>
-
             <button id="start-btn" type="button" class="bg-gradient-to-r from-pink-400 to-rose-500 hover:from-pink-500 hover:to-rose-600 active:scale-95 text-white font-bold py-4 px-10 rounded-full text-xl md:text-2xl shadow-lg transition transform hover:scale-105 pulse-anim">
                 เริ่มเล่นเกม!
             </button>
@@ -232,19 +193,13 @@
         <div class="bg-white rounded-3xl p-8 max-w-md text-center shadow-2xl">
             <h2 id="msg-title" class="text-2xl font-bold text-slate-800 mb-4">ข้อความ</h2>
             <p id="msg-text" class="text-lg text-slate-600 mb-6">รายละเอียด</p>
-            <button id="msg-ok-btn" type="button" class="bg-slate-800 hover:bg-slate-700 active:scale-95 text-white font-bold py-2 px-8 rounded-full text-lg shadow-md transition">
-                ตกลง
-            </button>
+            <button id="msg-ok-btn" type="button" class="bg-slate-800 hover:bg-slate-700 active:scale-95 text-white font-bold py-2 px-8 rounded-full text-lg shadow-md transition">ตกลง</button>
         </div>
     </div>
 
     <!-- Main Game Container -->
     <div class="w-full h-[calc(100dvh-1rem)] max-w-[1500px] flex flex-col md:flex-row gap-3 md:gap-6 opacity-0 transition-opacity duration-500" id="game-container">
-
-        <!-- Left Side -->
         <div class="w-full md:w-1/2 flex flex-col gap-3 md:gap-6 flex-1 min-h-0">
-
-            <!-- Header Stats -->
             <div class="glass-panel rounded-2xl md:rounded-3xl p-4 md:p-6 grid grid-cols-2 md:grid-cols-4 gap-2 items-center shadow-lg flex-shrink-0">
                 <div class="flex flex-col">
                     <span class="text-slate-500 font-medium text-xs md:text-base">ข้อที่กำลังเล่น</span>
@@ -255,8 +210,8 @@
                     <div class="text-sm md:text-lg font-bold text-pink-500 truncate" id="player-name-display">-</div>
                 </div>
                 <div class="text-center min-w-0">
-                    <span class="text-slate-500 font-medium text-xs md:text-base">แบบฝึกหัด</span>
-                    <div class="text-sm md:text-lg font-bold text-slate-700 truncate" id="exercise-title">Chinese Pronunciation 中文发音练习</div>
+                    <span class="text-slate-500 font-medium text-xs md:text-base">ภาษา</span>
+                    <div class="text-sm md:text-lg font-bold text-slate-700 truncate" id="exercise-title">Custom</div>
                 </div>
                 <div class="flex flex-col text-right">
                     <span class="text-slate-500 font-medium text-xs md:text-base">ผ่านแล้ว</span>
@@ -264,22 +219,11 @@
                 </div>
             </div>
 
-            <!-- Question Card -->
             <div class="glass-panel rounded-2xl md:rounded-3xl p-5 md:p-10 flex flex-col items-center justify-center shadow-lg flex-1 relative min-h-[390px] md:min-h-0">
-
-                <div id="status-badge" class="absolute top-4 md:top-6 px-4 py-1 md:px-6 md:py-2 rounded-full bg-blue-100 text-blue-600 font-bold text-sm md:text-lg shadow-sm border border-blue-200 transition-all duration-300 z-10">
-                    เตรียมตัว...
-                </div>
-
-                <div class="text-[3.5rem] md:text-[5rem] lg:text-[7rem] font-black text-slate-800 tracking-normal mb-0 md:mb-2 mt-12 md:mt-16 text-center drop-shadow-md transition-all duration-300 leading-tight" id="word-display">
-                    READY
-                </div>
-                <div class="text-base md:text-xl text-slate-500 mb-1 text-center" id="word-thai-translation">
-                    เตรียมพร้อม
-                </div>
-                <div class="text-sm md:text-lg text-indigo-500 font-bold mb-2 md:mb-8 text-center" id="word-hint">
-                    กดเริ่มเล่นเพื่อฝึกออกเสียงภาษาจีน
-                </div>
+                <div id="status-badge" class="absolute top-4 md:top-6 px-4 py-1 md:px-6 md:py-2 rounded-full bg-blue-100 text-blue-600 font-bold text-sm md:text-lg shadow-sm border border-blue-200 transition-all duration-300 z-10">เตรียมตัว...</div>
+                <div class="text-[3.5rem] md:text-[5rem] lg:text-[7rem] font-black text-slate-800 tracking-wider mb-0 md:mb-2 mt-12 md:mt-16 text-center drop-shadow-md transition-all duration-300 leading-tight" id="word-display">READY</div>
+                <div class="text-base md:text-xl text-slate-500 mb-1 text-center" id="word-thai-translation">เตรียมพร้อม</div>
+                <div class="text-sm md:text-lg text-indigo-500 font-bold mb-2 md:mb-8 text-center" id="word-hint">เพิ่มคำศัพท์แล้วกดเริ่มเล่น</div>
 
                 <div class="w-full max-w-md mt-auto flex-shrink-0">
                     <div class="flex justify-between text-xs md:text-sm font-bold text-slate-500 mb-1 md:mb-2">
@@ -290,28 +234,15 @@
                         <div id="meter-bar" class="meter-fill"></div>
                         <div id="meter-status-text" class="meter-text text-xs md:text-base">รอสัญญาณเริ่มพูด...</div>
                     </div>
-
-                    <div id="manual-controls" class="hidden grid grid-cols-2 gap-3 mt-4">
-                        <button id="manual-correct-btn" type="button" class="bg-green-500 hover:bg-green-600 active:scale-95 text-white font-bold py-3 px-4 rounded-2xl shadow-lg text-sm md:text-base">
-                            ถูกต้อง ✅
-                        </button>
-                        <button id="manual-wrong-btn" type="button" class="bg-red-500 hover:bg-red-600 active:scale-95 text-white font-bold py-3 px-4 rounded-2xl shadow-lg text-sm md:text-base">
-                            ยังไม่ผ่าน ❌
-                        </button>
-                    </div>
                 </div>
-
             </div>
         </div>
 
-        <!-- Right Side: AR Camera -->
         <div class="w-full md:w-1/2 flex flex-col justify-center items-center flex-1 min-h-[300px] md:min-h-0">
             <div class="glass-panel rounded-[1.5rem] md:rounded-[2rem] p-2 md:p-4 shadow-xl w-full h-full flex flex-col min-h-0">
                 <video id="input_video" class="hidden" autoplay playsinline muted></video>
-
                 <div id="webcam-container" class="w-full h-full relative rounded-xl md:rounded-[1.5rem] overflow-hidden bg-slate-800 border-[3px] md:border-[6px] border-white flex-1 min-h-[280px] md:min-h-0 shadow-[inset_0_2px_10px_rgba(0,0,0,0.3)]">
                     <canvas id="output_canvas" class="absolute top-0 left-0 w-full h-full object-cover transform scale-x-[-1]"></canvas>
-
                     <div id="cam-loading" class="absolute inset-0 flex flex-col items-center justify-center bg-slate-800 text-white z-10 p-4 text-center">
                         <svg class="animate-spin h-8 w-8 md:h-10 md:w-10 text-pink-500 mb-3 md:mb-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
                             <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
@@ -322,7 +253,6 @@
                 </div>
             </div>
         </div>
-
     </div>
 
     <!-- Final Score Screen -->
@@ -332,12 +262,8 @@
             <p class="text-lg md:text-xl text-pink-500 font-bold mb-2" id="final-player-name">ผู้เล่น</p>
             <p class="text-xl md:text-2xl text-slate-600 mb-2">ผ่านครบทุกคำแล้ว</p>
             <p class="text-base md:text-lg text-slate-500 mb-6">คำไหนไม่ผ่าน ระบบให้พูดซ้ำจนกว่าจะผ่าน</p>
-            <div class="text-[6rem] md:text-[8rem] font-black text-indigo-600 leading-none mb-8 drop-shadow-lg" id="final-score-text">
-                0/10
-            </div>
-            <button id="restart-btn" type="button" class="bg-gradient-to-r from-indigo-500 to-purple-600 hover:from-indigo-600 hover:to-purple-700 active:scale-95 text-white font-bold py-4 px-10 md:px-12 rounded-full text-xl md:text-2xl shadow-xl transition transform hover:scale-105">
-                เล่นใหม่อีกครั้ง
-            </button>
+            <div class="text-[6rem] md:text-[8rem] font-black text-indigo-600 leading-none mb-8 drop-shadow-lg" id="final-score-text">0/10</div>
+            <button id="restart-btn" type="button" class="bg-gradient-to-r from-indigo-500 to-purple-600 hover:from-indigo-600 hover:to-purple-700 active:scale-95 text-white font-bold py-4 px-10 md:px-12 rounded-full text-xl md:text-2xl shadow-xl transition transform hover:scale-105">เล่นใหม่อีกครั้ง</button>
         </div>
     </div>
 
@@ -346,11 +272,31 @@
         // Safe helpers
         // ------------------------------
         const $ = (id) => document.getElementById(id);
+        const PASS_PERCENT = 80;
+        const STORAGE_KEY = "arPronunciationCustomVocabV2";
 
-        function isIOSDevice() {
-            const ua = navigator.userAgent || navigator.vendor || window.opera || "";
-            const iPadOS13Up = navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1;
-            return /iPad|iPhone|iPod/i.test(ua) || iPadOS13Up;
+        function createId() {
+            return `w_${Date.now()}_${Math.random().toString(16).slice(2)}`;
+        }
+
+        function escapeHTML(text) {
+            return String(text ?? "")
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#039;");
+        }
+
+        function getLangLabel(lang) {
+            const map = {
+                "zh-CN": "中文",
+                "en-US": "EN",
+                "ja-JP": "日本語",
+                "km-KH": "KH",
+                "th-TH": "TH"
+            };
+            return map[lang] || lang || "LANG";
         }
 
         // ------------------------------
@@ -364,9 +310,7 @@
                     if (!AudioClass) return;
                     if (!audioCtx) audioCtx = new AudioClass();
                     if (audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
-                } catch (err) {
-                    audioCtx = null;
-                }
+                } catch (err) { audioCtx = null; }
             },
             playTone(freq, type, duration, vol = 0.08, delay = 0) {
                 try {
@@ -414,21 +358,286 @@
         };
 
         // ------------------------------
-        // Game data
+        // Vocabulary manager
         // ------------------------------
-        const exerciseTitle = "Chinese Pronunciation 中文发音练习";
-        const wordsList = [
-            { en: "你好", th: "สวัสดี", sound: "中文", hint: "ออกเสียงว่า nǐ hǎo", lang: "zh-CN" },
-            { en: "谢谢", th: "ขอบคุณ", sound: "中文", hint: "ออกเสียงว่า xiè xie", lang: "zh-CN" },
-            { en: "老师", th: "ครู", sound: "中文", hint: "ออกเสียงว่า lǎo shī", lang: "zh-CN" },
-            { en: "学生", th: "นักเรียน", sound: "中文", hint: "ออกเสียงว่า xué sheng", lang: "zh-CN" },
-            { en: "再见", th: "ลาก่อน", sound: "中文", hint: "ออกเสียงว่า zài jiàn", lang: "zh-CN" },
-            { en: "朋友", th: "เพื่อน", sound: "中文", hint: "ออกเสียงว่า péng you", lang: "zh-CN" },
-            { en: "学校", th: "โรงเรียน", sound: "中文", hint: "ออกเสียงว่า xué xiào", lang: "zh-CN" },
-            { en: "早上好", th: "สวัสดีตอนเช้า", sound: "中文", hint: "ออกเสียงว่า zǎo shang hǎo", lang: "zh-CN" },
-            { en: "对不起", th: "ขอโทษ", sound: "中文", hint: "ออกเสียงว่า duì bu qǐ", lang: "zh-CN" },
-            { en: "没关系", th: "ไม่เป็นไร", sound: "中文", hint: "ออกเสียงว่า méi guān xi", lang: "zh-CN" }
+        const defaultVocab = [
+            { id: createId(), text: "你好", th: "สวัสดี", lang: "zh-CN", hint: "พูดว่า หนีห่าว" },
+            { id: createId(), text: "谢谢", th: "ขอบคุณ", lang: "zh-CN", hint: "พูดว่า เซี่ยเซี่ย" },
+            { id: createId(), text: "老师", th: "ครู", lang: "zh-CN", hint: "คำศัพท์เกี่ยวกับโรงเรียน" },
+            { id: createId(), text: "学生", th: "นักเรียน", lang: "zh-CN", hint: "คำศัพท์เกี่ยวกับโรงเรียน" },
+            { id: createId(), text: "再见", th: "ลาก่อน", lang: "zh-CN", hint: "คำทักทาย" },
+            { id: createId(), text: "朋友", th: "เพื่อน", lang: "zh-CN", hint: "คำศัพท์ทั่วไป" },
+            { id: createId(), text: "学校", th: "โรงเรียน", lang: "zh-CN", hint: "คำศัพท์เกี่ยวกับสถานที่" },
+            { id: createId(), text: "早上好", th: "สวัสดีตอนเช้า", lang: "zh-CN", hint: "คำทักทาย" },
+            { id: createId(), text: "对不起", th: "ขอโทษ", lang: "zh-CN", hint: "คำสุภาพ" },
+            { id: createId(), text: "没关系", th: "ไม่เป็นไร", lang: "zh-CN", hint: "คำสุภาพ" }
         ];
+
+        let vocabulary = [];
+        let wordsList = [];
+        let editingId = null;
+
+        const vocabWordInput = $("vocab-word-input");
+        const vocabThInput = $("vocab-th-input");
+        const vocabLangInput = $("vocab-lang-input");
+        const customLangInput = $("custom-lang-input");
+        const vocabHintInput = $("vocab-hint-input");
+        const addVocabBtn = $("add-vocab-btn");
+        const cancelEditBtn = $("cancel-edit-btn");
+        const saveVocabBtn = $("save-vocab-btn");
+        const resetSampleBtn = $("reset-sample-btn");
+        const clearVocabBtn = $("clear-vocab-btn");
+        const bulkInput = $("bulk-input");
+        const bulkImportBtn = $("bulk-import-btn");
+        const exportJsonBtn = $("export-json-btn");
+        const importJsonFile = $("import-json-file");
+        const vocabList = $("vocab-list");
+        const sampleWordChips = $("sample-word-chips");
+        const vocabCountBadge = $("vocab-count-badge");
+        const saveStatus = $("save-status");
+
+        function cleanVocabItem(item) {
+            return {
+                id: item.id || createId(),
+                text: String(item.text || item.en || item.word || "").trim(),
+                th: String(item.th || item.translation || item.meaning || "").trim(),
+                lang: String(item.lang || item.language || "zh-CN").trim(),
+                hint: String(item.hint || item.category || "").trim()
+            };
+        }
+
+        function loadVocabulary() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (Array.isArray(parsed)) {
+                        vocabulary = parsed.map(cleanVocabItem).filter(item => item.text);
+                    }
+                }
+            } catch (err) {
+                console.warn("Cannot load vocabulary:", err);
+            }
+
+            if (!vocabulary.length) {
+                vocabulary = defaultVocab.map(item => ({ ...item, id: createId() }));
+                saveVocabulary(false);
+            }
+            renderVocabulary();
+        }
+
+        function saveVocabulary(showMessage = true) {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(vocabulary));
+                saveStatus.innerText = `บันทึกแล้ว ${vocabulary.length} คำ`;
+                saveStatus.className = "text-sm text-emerald-600 font-bold mt-3";
+                if (showMessage) showMsgBox("บันทึกสำเร็จ", "บันทึกคำศัพท์ไว้ในเครื่องนี้แล้ว");
+            } catch (err) {
+                saveStatus.innerText = "บันทึกไม่ได้: พื้นที่ localStorage เต็มหรือถูกปิดใช้งาน";
+                saveStatus.className = "text-sm text-red-600 font-bold mt-3";
+            }
+        }
+
+        function renderVocabulary() {
+            vocabCountBadge.innerText = `${vocabulary.length} คำ`;
+            sampleWordChips.innerHTML = vocabulary.slice(0, 5).map(item => `
+                <span class="word-chip"><span>${escapeHTML(item.text)}</span><span class="lang-badge">${escapeHTML(getLangLabel(item.lang))}</span><span>${escapeHTML(item.th)}</span></span>
+            `).join("") || "<span class='text-red-500 font-bold'>ยังไม่มีคำศัพท์</span>";
+
+            if (!vocabulary.length) {
+                vocabList.innerHTML = `<div class="text-center text-slate-500 py-6">ยังไม่มีคำศัพท์ กดเพิ่มคำหรือโหลดตัวอย่าง</div>`;
+                return;
+            }
+
+            vocabList.innerHTML = vocabulary.map((item, index) => `
+                <div class="rounded-2xl border-2 border-sky-100 bg-white p-3 flex flex-col md:flex-row md:items-center gap-2">
+                    <div class="flex-1 min-w-0">
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <span class="text-lg md:text-xl font-black text-slate-800">${index + 1}. ${escapeHTML(item.text)}</span>
+                            <span class="lang-badge">${escapeHTML(getLangLabel(item.lang))}</span>
+                        </div>
+                        <div class="text-sm text-slate-500">${escapeHTML(item.th || "ไม่มีคำแปล")}</div>
+                        <div class="text-xs text-indigo-500 font-bold">${escapeHTML(item.hint || "ไม่มีคำใบ้")}</div>
+                    </div>
+                    <div class="flex gap-2">
+                        <button type="button" class="edit-vocab-btn bg-yellow-400 hover:bg-yellow-500 text-white font-bold py-2 px-3 rounded-xl shadow" data-id="${escapeHTML(item.id)}">แก้ไข</button>
+                        <button type="button" class="delete-vocab-btn bg-red-500 hover:bg-red-600 text-white font-bold py-2 px-3 rounded-xl shadow" data-id="${escapeHTML(item.id)}">ลบ</button>
+                    </div>
+                </div>
+            `).join("");
+
+            document.querySelectorAll(".edit-vocab-btn").forEach(btn => {
+                bindTap(btn, () => startEditVocabulary(btn.dataset.id));
+            });
+            document.querySelectorAll(".delete-vocab-btn").forEach(btn => {
+                bindTap(btn, () => deleteVocabulary(btn.dataset.id));
+            });
+        }
+
+        function getSelectedLang() {
+            if (vocabLangInput.value === "custom") {
+                return customLangInput.value.trim() || "zh-CN";
+            }
+            return vocabLangInput.value;
+        }
+
+        function clearVocabForm() {
+            editingId = null;
+            vocabWordInput.value = "";
+            vocabThInput.value = "";
+            vocabHintInput.value = "";
+            vocabLangInput.value = "zh-CN";
+            customLangInput.value = "";
+            customLangInput.disabled = true;
+            addVocabBtn.innerText = "เพิ่มคำ";
+            cancelEditBtn.classList.add("hidden");
+        }
+
+        function addOrUpdateVocabulary() {
+            const text = vocabWordInput.value.trim();
+            const th = vocabThInput.value.trim();
+            const lang = getSelectedLang();
+            const hint = vocabHintInput.value.trim();
+
+            if (!text) {
+                showMsgBox("กรุณาใส่คำศัพท์", "พิมพ์คำศัพท์ที่ต้องการให้ผู้เรียนออกเสียงก่อนครับ");
+                vocabWordInput.focus();
+                return;
+            }
+
+            if (editingId) {
+                const idx = vocabulary.findIndex(item => item.id === editingId);
+                if (idx >= 0) {
+                    vocabulary[idx] = { ...vocabulary[idx], text, th, lang, hint };
+                    saveStatus.innerText = "แก้ไขแล้ว อย่าลืมกดบันทึก";
+                    saveStatus.className = "text-sm text-amber-600 font-bold mt-3";
+                }
+            } else {
+                vocabulary.push({ id: createId(), text, th, lang, hint });
+                saveStatus.innerText = "เพิ่มแล้ว อย่าลืมกดบันทึก";
+                saveStatus.className = "text-sm text-amber-600 font-bold mt-3";
+            }
+
+            clearVocabForm();
+            renderVocabulary();
+        }
+
+        function startEditVocabulary(id) {
+            const item = vocabulary.find(row => row.id === id);
+            if (!item) return;
+            editingId = id;
+            vocabWordInput.value = item.text;
+            vocabThInput.value = item.th;
+            vocabHintInput.value = item.hint;
+            const knownLangs = ["zh-CN", "en-US", "ja-JP", "km-KH", "th-TH"];
+            if (knownLangs.includes(item.lang)) {
+                vocabLangInput.value = item.lang;
+                customLangInput.value = "";
+                customLangInput.disabled = true;
+            } else {
+                vocabLangInput.value = "custom";
+                customLangInput.value = item.lang;
+                customLangInput.disabled = false;
+            }
+            addVocabBtn.innerText = "บันทึกคำนี้";
+            cancelEditBtn.classList.remove("hidden");
+            vocabWordInput.focus();
+        }
+
+        function deleteVocabulary(id) {
+            const item = vocabulary.find(row => row.id === id);
+            if (!item) return;
+            const ok = window.confirm(`ลบคำศัพท์ "${item.text}" ใช่ไหม?`);
+            if (!ok) return;
+            vocabulary = vocabulary.filter(row => row.id !== id);
+            saveStatus.innerText = "ลบแล้ว อย่าลืมกดบันทึก";
+            saveStatus.className = "text-sm text-amber-600 font-bold mt-3";
+            if (editingId === id) clearVocabForm();
+            renderVocabulary();
+        }
+
+        function importBulkText() {
+            const lines = bulkInput.value.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
+            if (!lines.length) {
+                showMsgBox("ยังไม่มีข้อความ", "วางคำศัพท์แบบหลายบรรทัดก่อนนำเข้าครับ");
+                return;
+            }
+
+            let added = 0;
+            lines.forEach(line => {
+                const parts = line.split("|").map(part => part.trim());
+                if (!parts[0]) return;
+                vocabulary.push({
+                    id: createId(),
+                    text: parts[0],
+                    th: parts[1] || "",
+                    lang: parts[2] || "zh-CN",
+                    hint: parts[3] || ""
+                });
+                added++;
+            });
+
+            bulkInput.value = "";
+            renderVocabulary();
+            saveStatus.innerText = `นำเข้าแล้ว ${added} คำ อย่าลืมกดบันทึก`;
+            saveStatus.className = "text-sm text-amber-600 font-bold mt-3";
+        }
+
+        function resetToSamples() {
+            const ok = window.confirm("โหลดชุดตัวอย่างภาษาจีนและแทนที่คำศัพท์ปัจจุบันใช่ไหม?");
+            if (!ok) return;
+            vocabulary = defaultVocab.map(item => ({ ...item, id: createId() }));
+            clearVocabForm();
+            renderVocabulary();
+            saveVocabulary(false);
+            showMsgBox("โหลดตัวอย่างแล้ว", "โหลดคำศัพท์ตัวอย่างภาษาจีนและบันทึกเรียบร้อยแล้ว");
+        }
+
+        function clearAllVocabulary() {
+            const ok = window.confirm("ล้างคำศัพท์ทั้งหมดใช่ไหม? หากกดบันทึกหลังจากนี้ รายการจะว่าง");
+            if (!ok) return;
+            vocabulary = [];
+            clearVocabForm();
+            renderVocabulary();
+            saveStatus.innerText = "ล้างรายการแล้ว อย่าลืมกดบันทึก";
+            saveStatus.className = "text-sm text-amber-600 font-bold mt-3";
+        }
+
+        function exportVocabularyJSON() {
+            const blob = new Blob([JSON.stringify(vocabulary, null, 2)], { type: "application/json" });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = "pronunciation-vocabulary.json";
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            URL.revokeObjectURL(url);
+        }
+
+        function importVocabularyJSON(file) {
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = () => {
+                try {
+                    const parsed = JSON.parse(String(reader.result || "[]"));
+                    if (!Array.isArray(parsed)) throw new Error("JSON must be an array");
+                    const imported = parsed.map(cleanVocabItem).filter(item => item.text);
+                    if (!imported.length) throw new Error("No valid vocabulary");
+                    vocabulary = imported;
+                    clearVocabForm();
+                    renderVocabulary();
+                    saveStatus.innerText = `Import แล้ว ${vocabulary.length} คำ อย่าลืมกดบันทึก`;
+                    saveStatus.className = "text-sm text-amber-600 font-bold mt-3";
+                    showMsgBox("Import สำเร็จ", `นำเข้าคำศัพท์ ${vocabulary.length} คำแล้ว`);
+                } catch (err) {
+                    showMsgBox("Import ไม่สำเร็จ", "ไฟล์ JSON ไม่ถูกต้อง หรือไม่มีคำศัพท์ที่ใช้งานได้");
+                } finally {
+                    importJsonFile.value = "";
+                }
+            };
+            reader.readAsText(file);
+        }
 
         // ------------------------------
         // State
@@ -445,8 +654,6 @@
         let simpleCameraLoop = null;
 
         const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-        // ใช้ AI ตรวจเสียงอัตโนมัติเป็นหลัก รวมถึง iPad ที่รองรับ webkitSpeechRecognition
-        let manualMode = false;
         let recognition = null;
 
         // ------------------------------
@@ -458,9 +665,6 @@
         const restartBtn = $("restart-btn");
         const playerNameInput = $("player-name-input");
         const speechSupportNote = $("speech-support-note");
-        const manualControls = $("manual-controls");
-        const manualCorrectBtn = $("manual-correct-btn");
-        const manualWrongBtn = $("manual-wrong-btn");
         const videoElement = $("input_video");
         const canvasElement = $("output_canvas");
         const canvasCtx = canvasElement.getContext("2d");
@@ -479,11 +683,9 @@
 
         function fitWordDisplayToFrame() {
             if (!uiWordDisplay) return;
-
             const parent = uiWordDisplay.parentElement;
             const parentWidth = parent ? parent.clientWidth : uiWordDisplay.clientWidth;
             const maxWidth = Math.max(220, parentWidth - 36);
-
             uiWordDisplay.style.whiteSpace = "nowrap";
             uiWordDisplay.style.wordBreak = "normal";
             uiWordDisplay.style.overflowWrap = "normal";
@@ -492,20 +694,18 @@
 
             const vw = Math.max(document.documentElement.clientWidth || 0, window.innerWidth || 0);
             let size = vw < 768 ? 78 : vw < 1024 ? 92 : 106;
-            const minSize = vw < 768 ? 38 : 46;
-
+            const minSize = vw < 768 ? 34 : 42;
             uiWordDisplay.style.fontSize = `${size}px`;
 
             let guard = 0;
-            while (uiWordDisplay.scrollWidth > maxWidth && size > minSize && guard < 80) {
+            while (uiWordDisplay.scrollWidth > maxWidth && size > minSize && guard < 90) {
                 size -= 2;
                 uiWordDisplay.style.fontSize = `${size}px`;
                 guard++;
             }
-
             if (uiWordDisplay.scrollWidth > maxWidth) {
                 uiWordDisplay.style.letterSpacing = "0.02em";
-                while (uiWordDisplay.scrollWidth > maxWidth && size > 32 && guard < 120) {
+                while (uiWordDisplay.scrollWidth > maxWidth && size > 28 && guard < 140) {
                     size -= 1;
                     uiWordDisplay.style.fontSize = `${size}px`;
                     guard++;
@@ -513,17 +713,10 @@
             }
         }
 
-        window.addEventListener("resize", () => {
-            window.requestAnimationFrame(fitWordDisplayToFrame);
-        });
+        window.addEventListener("resize", () => window.requestAnimationFrame(fitWordDisplayToFrame));
+        window.addEventListener("orientationchange", () => setTimeout(fitWordDisplayToFrame, 300));
 
-        window.addEventListener("orientationchange", () => {
-            setTimeout(fitWordDisplayToFrame, 300);
-        });
-
-        if (!SpeechRecognition) {
-            speechSupportNote.classList.remove("hidden");
-        }
+        if (!SpeechRecognition) speechSupportNote.classList.remove("hidden");
 
         // ------------------------------
         // Message box
@@ -534,18 +727,11 @@
             $("msg-box").classList.remove("hidden");
             $("msg-box").classList.add("flex");
         }
-
         function closeMsgBox() {
             sfx.click();
             $("msg-box").classList.add("hidden");
             $("msg-box").classList.remove("flex");
         }
-
-        $("msg-ok-btn").addEventListener("click", closeMsgBox);
-        $("msg-ok-btn").addEventListener("touchend", (event) => {
-            event.preventDefault();
-            closeMsgBox();
-        }, { passive: false });
 
         // ------------------------------
         // Speech recognition
@@ -556,12 +742,10 @@
                 speechSupportNote.classList.remove("hidden");
                 return;
             }
-
             try {
                 recognition = new SpeechRecognition();
                 recognition.continuous = false;
                 recognition.interimResults = true;
-                recognition.lang = "zh-CN";
                 recognition.maxAlternatives = 3;
 
                 let finalTranscript = "";
@@ -574,10 +758,9 @@
 
                 recognition.onresult = (event) => {
                     if (!isListening) return;
-
                     for (let i = event.resultIndex; i < event.results.length; i++) {
                         const result = event.results[i];
-                        const alt = result?.[0];
+                        const alt = result && result[0];
                         if (!alt) continue;
                         if (alt.confidence && alt.confidence > bestConfidence) bestConfidence = alt.confidence;
                         if (result.isFinal) finalTranscript += ` ${alt.transcript}`;
@@ -589,7 +772,6 @@
                     if (!isListening) return;
                     isListening = false;
                     clearTimeout(listeningTimeout);
-
                     if (event.error === "not-allowed" || event.error === "service-not-allowed") {
                         showVoiceAIError("ไมโครโฟนถูกบล็อก กรุณาอนุญาตไมโครโฟน แล้วรีเฟรชหน้าเว็บ");
                     } else if (event.error === "audio-capture") {
@@ -635,31 +817,16 @@
 
         async function initAR() {
             updateCameraOverlay("กำลังเปิดกล้อง...", true);
-
-            // Try MediaPipe first. If it fails on iPad, fall back to a normal camera preview.
             if (typeof FaceMesh !== "undefined" && typeof Camera !== "undefined") {
                 try {
-                    const faceMesh = new FaceMesh({
-                        locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh/${file}`
-                    });
-
-                    faceMesh.setOptions({
-                        maxNumFaces: 1,
-                        refineLandmarks: false,
-                        minDetectionConfidence: 0.5,
-                        minTrackingConfidence: 0.5
-                    });
-
+                    const faceMesh = new FaceMesh({ locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh/${file}` });
+                    faceMesh.setOptions({ maxNumFaces: 1, refineLandmarks: false, minDetectionConfidence: 0.5, minTrackingConfidence: 0.5 });
                     faceMesh.onResults(onARResults);
-
                     const camera = new Camera(videoElement, {
-                        onFrame: async () => {
-                            await faceMesh.send({ image: videoElement });
-                        },
+                        onFrame: async () => { await faceMesh.send({ image: videoElement }); },
                         width: 640,
                         height: 480
                     });
-
                     await camera.start();
                     faceTrackingReady = true;
                     updateCameraOverlay("", false);
@@ -668,32 +835,23 @@
                     console.warn("MediaPipe camera failed, using simple camera fallback:", err);
                 }
             }
-
             await initSimpleCameraFallback();
         }
 
         async function initSimpleCameraFallback() {
             try {
-                if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-                    throw new Error("getUserMedia not supported");
-                }
-
-                const stream = await navigator.mediaDevices.getUserMedia({
-                    video: { facingMode: "user" },
-                    audio: false
-                });
-
+                if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error("getUserMedia not supported");
+                const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" }, audio: false });
                 videoElement.srcObject = stream;
                 videoElement.muted = true;
                 videoElement.setAttribute("playsinline", "");
                 await videoElement.play();
-
                 faceTrackingReady = false;
                 updateCameraOverlay("", false);
                 drawSimpleCameraLoop();
             } catch (err) {
                 console.warn("Simple camera fallback failed:", err);
-                updateCameraOverlay("เปิดกล้องไม่ได้ แต่ยังเล่นเกมได้ในโหมดกดให้คะแนน", true);
+                updateCameraOverlay("เปิดกล้องไม่ได้ แต่ยังเล่นเกมได้ด้วย AI ตรวจเสียง", true);
                 drawCameraPlaceholder();
             }
         }
@@ -702,19 +860,13 @@
             setCanvasSize();
             canvasCtx.save();
             canvasCtx.clearRect(0, 0, canvasElement.width, canvasElement.height);
-
             if (videoElement.readyState >= 2) {
                 canvasCtx.drawImage(videoElement, 0, 0, canvasElement.width, canvasElement.height);
             } else {
                 drawCameraPlaceholder(false);
             }
-
-            if (arState === "crown") {
-                drawFloatingCrown(canvasElement.width / 2, canvasElement.height * 0.22, canvasElement.width * 0.28);
-            } else if (arState === "horns") {
-                drawFloatingHorns(canvasElement.width / 2, canvasElement.height * 0.22, canvasElement.width * 0.32);
-            }
-
+            if (arState === "crown") drawFloatingCrown(canvasElement.width / 2, canvasElement.height * 0.22, canvasElement.width * 0.28);
+            if (arState === "horns") drawFloatingHorns(canvasElement.width / 2, canvasElement.height * 0.22, canvasElement.width * 0.32);
             canvasCtx.restore();
             simpleCameraLoop = requestAnimationFrame(drawSimpleCameraLoop);
         }
@@ -729,12 +881,12 @@
             canvasCtx.textAlign = "center";
             canvasCtx.fillText("Camera Preview", canvasElement.width / 2, canvasElement.height / 2 - 10);
             canvasCtx.font = "16px Mitr, sans-serif";
-            canvasCtx.fillText("เกมยังเล่นได้ด้วยปุ่มให้คะแนน", canvasElement.width / 2, canvasElement.height / 2 + 26);
+            canvasCtx.fillText("เกมยังเล่นได้ด้วย AI ตรวจเสียง", canvasElement.width / 2, canvasElement.height / 2 + 26);
         }
 
         function onARResults(results) {
-            const imageWidth = results.image?.width || videoElement.videoWidth || 640;
-            const imageHeight = results.image?.height || videoElement.videoHeight || 480;
+            const imageWidth = (results.image && results.image.width) || videoElement.videoWidth || 640;
+            const imageHeight = (results.image && results.image.height) || videoElement.videoHeight || 480;
             if (canvasElement.width !== imageWidth || canvasElement.height !== imageHeight) {
                 canvasElement.width = imageWidth;
                 canvasElement.height = imageHeight;
@@ -746,12 +898,8 @@
 
             if (arState === "horns") {
                 const gradient = canvasCtx.createRadialGradient(
-                    canvasElement.width / 2,
-                    canvasElement.height / 2,
-                    canvasElement.height / 4,
-                    canvasElement.width / 2,
-                    canvasElement.height / 2,
-                    canvasElement.height
+                    canvasElement.width / 2, canvasElement.height / 2, canvasElement.height / 4,
+                    canvasElement.width / 2, canvasElement.height / 2, canvasElement.height
                 );
                 gradient.addColorStop(0, "rgba(0,0,0,0.2)");
                 gradient.addColorStop(1, "rgba(50,0,0,0.8)");
@@ -767,24 +915,16 @@
                 const x = forehead.x * canvasElement.width;
                 const y = forehead.y * canvasElement.height;
                 const faceWidth = Math.abs(rightPoint.x - leftPoint.x) * canvasElement.width;
-
-                if (arState === "crown") {
-                    drawCrown(x, y, faceWidth * 1.2);
-                } else if (arState === "horns") {
-                    drawHorns(x, y, faceWidth * 1.3);
-                }
+                if (arState === "crown") drawCrown(x, y, faceWidth * 1.2);
+                if (arState === "horns") drawHorns(x, y, faceWidth * 1.3);
             } else {
                 if (arState === "crown") drawFloatingCrown(canvasElement.width / 2, canvasElement.height * 0.22, canvasElement.width * 0.28);
                 if (arState === "horns") drawFloatingHorns(canvasElement.width / 2, canvasElement.height * 0.22, canvasElement.width * 0.32);
             }
-
             canvasCtx.restore();
         }
 
-        function drawCrown(x, y, width) {
-            drawFloatingCrown(x, y - width * 0.48, width);
-        }
-
+        function drawCrown(x, y, width) { drawFloatingCrown(x, y - width * 0.48, width); }
         function drawFloatingCrown(x, y, width) {
             const h = width * 0.55;
             canvasCtx.save();
@@ -793,7 +933,6 @@
             canvasCtx.strokeStyle = "#B8860B";
             canvasCtx.lineWidth = Math.max(2, width * 0.025);
             canvasCtx.lineJoin = "round";
-
             canvasCtx.beginPath();
             canvasCtx.moveTo(-width / 2, h);
             canvasCtx.lineTo(-width / 2, h * 0.15);
@@ -805,12 +944,10 @@
             canvasCtx.closePath();
             canvasCtx.fill();
             canvasCtx.stroke();
-
             canvasCtx.fillStyle = "#FF3366";
             canvasCtx.beginPath();
             canvasCtx.arc(0, h * 0.52, width / 15, 0, Math.PI * 2);
             canvasCtx.fill();
-
             canvasCtx.fillStyle = "#33CCFF";
             canvasCtx.beginPath();
             canvasCtx.arc(-width / 3, h * 0.68, width / 20, 0, Math.PI * 2);
@@ -821,10 +958,7 @@
             canvasCtx.restore();
         }
 
-        function drawHorns(x, y, width) {
-            drawFloatingHorns(x, y - width * 0.18, width);
-        }
-
+        function drawHorns(x, y, width) { drawFloatingHorns(x, y - width * 0.18, width); }
         function drawFloatingHorns(x, y, width) {
             const h = width * 0.5;
             canvasCtx.save();
@@ -832,7 +966,6 @@
             canvasCtx.fillStyle = "#DC2626";
             canvasCtx.strokeStyle = "#7F1D1D";
             canvasCtx.lineWidth = Math.max(2, width * 0.018);
-
             canvasCtx.beginPath();
             canvasCtx.moveTo(-width / 4, h * 0.3);
             canvasCtx.quadraticCurveTo(-width / 2, -h * 0.55, -width / 1.55, -h * 0.72);
@@ -840,7 +973,6 @@
             canvasCtx.closePath();
             canvasCtx.fill();
             canvasCtx.stroke();
-
             canvasCtx.beginPath();
             canvasCtx.moveTo(width / 4, h * 0.3);
             canvasCtx.quadraticCurveTo(width / 2, -h * 0.55, width / 1.55, -h * 0.72);
@@ -856,38 +988,34 @@
         // ------------------------------
         function bindTap(element, handler) {
             let lastTouch = 0;
-
             element.addEventListener("touchend", (event) => {
                 lastTouch = Date.now();
                 event.preventDefault();
                 handler(event);
             }, { passive: false });
-
             element.addEventListener("pointerup", (event) => {
                 if (Date.now() - lastTouch < 500) return;
                 handler(event);
             });
-
             element.addEventListener("click", (event) => {
                 if (Date.now() - lastTouch < 500) return;
                 handler(event);
             });
         }
 
-        bindTap(startBtn, beginGame);
-        playerNameInput.addEventListener("keydown", (event) => {
-            if (event.key === "Enter") beginGame(event);
-        });
-        bindTap(restartBtn, () => {
-            sfx.click();
-            window.location.reload();
-        });
-        bindTap(manualCorrectBtn, () => processManualResult(true));
-        bindTap(manualWrongBtn, () => processManualResult(false));
+        function prepareWordsForGame() {
+            wordsList = vocabulary.map(cleanVocabItem).filter(item => item.text);
+        }
 
-        function beginGame(event) {
+        function getExerciseTitle() {
+            const langs = [...new Set(wordsList.map(item => item.lang))];
+            if (langs.length === 1) return getLangLabel(langs[0]);
+            if (langs.length <= 3) return langs.map(getLangLabel).join(" + ");
+            return "หลายภาษา";
+        }
+
+        function beginGame() {
             if (gameStarted) return;
-
             const rawName = (playerNameInput.value || "").trim();
             if (!rawName) {
                 showMsgBox("กรุณาใส่ชื่อผู้เล่น", "พิมพ์ชื่อผู้เล่นก่อนเริ่มเกมนะครับ");
@@ -895,14 +1023,19 @@
                 return;
             }
 
+            prepareWordsForGame();
+            if (!wordsList.length) {
+                showMsgBox("ยังไม่มีคำศัพท์", "กรุณาเพิ่มคำศัพท์อย่างน้อย 1 คำก่อนเริ่มเกม");
+                return;
+            }
+
+            saveVocabulary(false);
             playerName = rawName;
             uiPlayerName.innerText = playerName;
             gameStarted = true;
-
             sfx.init();
             sfx.click();
             setupSpeechRecognition();
-
             startBtn.disabled = true;
             startBtn.innerText = "กำลังเริ่มเกม...";
             startScreen.style.opacity = "0";
@@ -920,15 +1053,13 @@
             score = 0;
             gameState = "ready";
             arState = "none";
-            uiExerciseTitle.innerText = exerciseTitle;
+            uiExerciseTitle.innerText = getExerciseTitle();
             uiPlayerName.innerText = playerName;
             updateScoreUI();
             nextQuestion();
         }
 
         function nextQuestion() {
-            manualControls.classList.add("hidden");
-
             if (currentWordIndex >= wordsList.length) {
                 showEndScreen();
                 return;
@@ -936,15 +1067,13 @@
 
             gameState = "countdown";
             arState = "none";
-
             const currentWord = wordsList[currentWordIndex];
             uiQuestionNumber.innerText = `${currentWordIndex + 1} / ${wordsList.length}`;
-            uiWordDisplay.innerText = currentWord.en;
+            uiWordDisplay.innerText = currentWord.text;
             fitWordDisplayToFrame();
             window.requestAnimationFrame(fitWordDisplayToFrame);
-            uiWordThai.innerText = `${currentWord.th} • ${currentWord.sound}`;
-            uiWordHint.innerText = currentWord.hint;
-
+            uiWordThai.innerText = `${currentWord.th || "ไม่มีคำแปล"} • ${currentWord.lang}`;
+            uiWordHint.innerText = currentWord.hint || "พูดคำนี้ให้ชัดเจน";
             uiWordDisplay.classList.remove("text-green-500", "text-red-500");
             uiWordDisplay.classList.add("text-slate-800");
             resetMeterUI();
@@ -952,7 +1081,6 @@
             let countdown = 3;
             updateStatusBadge(`เตรียมตัว... ${countdown}`, "bg-blue-100", "text-blue-600", "border-blue-200");
             sfx.tick();
-
             const countInterval = setInterval(() => {
                 countdown--;
                 if (countdown > 0) {
@@ -967,32 +1095,29 @@
         }
 
         function startListening() {
-            manualControls.classList.add("hidden");
-
             if (!SpeechRecognition || !recognition) {
                 showVoiceAIError("เบราว์เซอร์นี้ไม่รองรับ AI ตรวจเสียงอัตโนมัติ กรุณาเปิดด้วย Safari หรือ Chrome เวอร์ชันล่าสุด");
                 return;
             }
 
+            const currentWord = wordsList[currentWordIndex];
+            recognition.lang = currentWord.lang || "zh-CN";
             gameState = "listening";
             updateStatusBadge("🤖 AI กำลังฟัง", "bg-yellow-100", "text-yellow-600", "border-yellow-200");
-            uiMeterText.innerText = "พูดคำศัพท์ภาษาจีนให้ชัดเจน...";
+            uiMeterText.innerText = `พูดคำนี้ให้ชัดเจน... (${recognition.lang})`;
             uiMeterText.style.color = "#854d0e";
             uiMeterBar.style.background = "linear-gradient(90deg, #fef08a, #facc15)";
             uiMeterBar.style.width = "100%";
             uiMeterBar.classList.add("pulse-anim");
 
             try {
-                const currentWord = wordsList[currentWordIndex];
-                recognition.lang = currentWord.lang || "zh-CN";
                 isListening = true;
                 recognition.start();
-
                 listeningTimeout = setTimeout(() => {
                     if (isListening) {
                         try { recognition.stop(); } catch (err) {}
                     }
-                }, 6000);
+                }, 6500);
             } catch (err) {
                 console.warn("Cannot start recognition:", err);
                 isListening = false;
@@ -1012,26 +1137,14 @@
             speechSupportNote.classList.remove("hidden");
         }
 
-        function enableManualMode(message) {
-            // เก็บไว้เพื่อความเข้ากันได้กับโค้ดเดิม แต่เวอร์ชันนี้ไม่ใช้โหมดกดคะแนนเอง
-            manualMode = false;
-            if (message) uiMeterText.innerText = message;
-        }
-
-        function showManualScoring() {
-            showVoiceAIError("เวอร์ชันนี้ตั้งค่าให้ AI ตรวจเสียงเท่านั้น ไม่ใช้โหมดกดคะแนนเอง");
-        }
-
-        function processManualResult(isCorrect) {
-            // ไม่ใช้โหมดกดคะแนนเองในเวอร์ชัน AI-only
-        }
-
-        function normalizeWord(text) {
-            return (text || "")
-                .toString()
-                .toLowerCase()
-                .normalize("NFKC")
-                .replace(/[\s\p{P}\p{S}_]+/gu, "");
+        function normalizeByLanguage(text, lang) {
+            const value = String(text || "").normalize("NFKC").trim().toLowerCase();
+            if ((lang || "").toLowerCase().startsWith("en")) {
+                return value.replace(/[^a-z]/g, "");
+            }
+            return value
+                .replace(/[\s\u200B-\u200D\uFEFF]/g, "")
+                .replace(/[.,!?;:'"“”‘’、。！？；：，]/g, "");
         }
 
         function levenshteinDistance(a, b) {
@@ -1047,44 +1160,30 @@
             return dp[a.length][b.length];
         }
 
-        function getAcceptedForms(wordObj) {
-            const forms = [wordObj.en];
-            if (Array.isArray(wordObj.aliases)) forms.push(...wordObj.aliases);
-            return forms.map(normalizeWord).filter(Boolean);
-        }
-
         function calculatePronunciationScore(spoken, wordObj, confidence) {
-            const spokenClean = normalizeWord(spoken);
-            const targetClean = normalizeWord(wordObj.en);
-            const acceptedForms = getAcceptedForms(wordObj);
-            if (!spokenClean) return 0;
+            const lang = wordObj.lang || "zh-CN";
+            const spokenClean = normalizeByLanguage(spoken, lang);
+            const targetClean = normalizeByLanguage(wordObj.text, lang);
+            if (!spokenClean || !targetClean) return 0;
 
-            // ตรงคำเป้าหมาย หรือ AI ถอดเสียงออกมาเป็นรูปที่ออกเสียงใกล้เคียง เช่น teach is = teaches
-            if (acceptedForms.some(form => spokenClean === form || spokenClean.includes(form))) {
+            if (spokenClean === targetClean || spokenClean.includes(targetClean)) {
                 const safeConfidence = confidence > 0 ? confidence : 0.9;
                 return Math.min(100, Math.floor(88 + safeConfidence * 12));
             }
 
-            // สำหรับคำภาษาอังกฤษ สามารถกันกรณีได้ยินคำฐานแต่ไม่มีเสียงท้ายได้
-            if ((wordObj.lang || "").startsWith("en")) {
-                const baseNoS = targetClean.replace(/(?:es|s)$/i, "");
-                if (baseNoS && baseNoS !== targetClean && (spokenClean === baseNoS || spokenClean.includes(baseNoS))) {
-                    return 55;
-                }
+            if (targetClean.includes(spokenClean) && spokenClean.length >= Math.ceil(targetClean.length * 0.7)) {
+                return 75;
             }
 
             const distance = levenshteinDistance(spokenClean, targetClean);
             const similarity = Math.max(0, 1 - distance / Math.max(spokenClean.length, targetClean.length));
             const score = Math.floor(similarity * 100);
-
-            // จำกัดคะแนนกรณีไม่ตรง เพื่อไม่ให้คำผิดผ่าน 80% ง่ายเกินไป
             return Math.min(79, score);
         }
 
         function processVoiceResult(transcript, confidence) {
             uiMeterBar.classList.remove("pulse-anim");
             gameState = "result";
-
             if (!transcript || !transcript.trim()) {
                 sfx.warning();
                 uiMeterBar.style.background = "linear-gradient(90deg, #fef08a, #facc15)";
@@ -1092,13 +1191,9 @@
                 uiMeterText.innerText = "ไม่ได้ยินเสียงเลย พูดคำเดิมอีกครั้งนะ!";
                 uiMeterText.style.color = "#854d0e";
                 updateStatusBadge("⚠️ ไม่ได้ยินเสียง", "bg-yellow-100", "text-yellow-700", "border-yellow-200");
-
-                setTimeout(() => {
-                    nextQuestion();
-                }, 2200);
+                setTimeout(() => nextQuestion(), 2200);
                 return;
             }
-
             const currentWord = wordsList[currentWordIndex];
             const percentage = calculatePronunciationScore(transcript, currentWord, confidence);
             processScoredResult(percentage, transcript);
@@ -1107,18 +1202,16 @@
         function processScoredResult(percentage, displayText) {
             uiMeterBar.classList.remove("pulse-anim");
             gameState = "result";
-
             const finalPercent = Math.max(0, Math.min(100, Math.floor(percentage)));
-            const isCorrect = finalPercent >= 80;
+            const isCorrect = finalPercent >= PASS_PERCENT;
             uiMeterPercent.innerText = `${finalPercent}%`;
             uiMeterBar.style.width = `${finalPercent}%`;
-
             uiWordDisplay.classList.remove("text-green-500", "text-red-500", "text-slate-800");
 
             if (isCorrect) {
                 sfx.correct();
                 uiMeterBar.style.background = "linear-gradient(90deg, #86efac, #22c55e)";
-                uiMeterText.innerText = `เยี่ยมมาก! (${displayText})`;
+                uiMeterText.innerText = `ผ่านแล้ว! AI ได้ยินว่า: ${displayText}`;
                 uiMeterText.style.color = "#14532d";
                 updateStatusBadge("✅ ถูกต้อง!", "bg-green-100", "text-green-600", "border-green-200");
                 uiWordDisplay.classList.add("text-green-500");
@@ -1129,7 +1222,7 @@
             } else {
                 sfx.wrong();
                 uiMeterBar.style.background = "linear-gradient(90deg, #fca5a5, #ef4444)";
-                uiMeterText.innerText = `ยังไม่ผ่าน (${displayText}) — พูดคำเดิมซ้ำอีกครั้ง`;
+                uiMeterText.innerText = `ยังไม่ผ่าน AI ได้ยินว่า: ${displayText} — พูดคำเดิมซ้ำอีกครั้ง`;
                 uiMeterText.style.color = "#7f1d1d";
                 updateStatusBadge("❌ พูดซ้ำจนกว่าจะผ่าน", "bg-red-100", "text-red-600", "border-red-200");
                 uiWordDisplay.classList.add("text-red-500");
@@ -1137,9 +1230,7 @@
             }
 
             setTimeout(() => {
-                if (isCorrect) {
-                    currentWordIndex++;
-                }
+                if (isCorrect) currentWordIndex++;
                 nextQuestion();
             }, isCorrect ? 2500 : 2200);
         }
@@ -1172,37 +1263,19 @@
             if (typeof confetti === "undefined") return;
             const duration = 1600;
             const end = Date.now() + duration;
-
             (function frame() {
-                confetti({
-                    particleCount: 5,
-                    angle: 60,
-                    spread: 55,
-                    origin: { x: 0 },
-                    colors: ["#ff0000", "#00ff00", "#0000ff", "#ffff00", "#ff00ff"]
-                });
-                confetti({
-                    particleCount: 5,
-                    angle: 120,
-                    spread: 55,
-                    origin: { x: 1 },
-                    colors: ["#ff0000", "#00ff00", "#0000ff", "#ffff00", "#ff00ff"]
-                });
-
-                if (Date.now() < end) {
-                    requestAnimationFrame(frame);
-                }
+                confetti({ particleCount: 5, angle: 60, spread: 55, origin: { x: 0 }, colors: ["#ff0000", "#00ff00", "#0000ff", "#ffff00", "#ff00ff"] });
+                confetti({ particleCount: 5, angle: 120, spread: 55, origin: { x: 1 }, colors: ["#ff0000", "#00ff00", "#0000ff", "#ffff00", "#ff00ff"] });
+                if (Date.now() < end) requestAnimationFrame(frame);
             })();
         }
 
         function showEndScreen() {
             gameState = "end";
-            manualControls.classList.add("hidden");
             $("final-player-name").innerText = playerName || "ผู้เล่น";
             $("final-score-text").innerText = `${score}/${wordsList.length}`;
             $("end-screen").classList.remove("hidden");
             $("end-screen").classList.add("flex");
-
             setTimeout(() => {
                 const passingScore = Math.ceil(wordsList.length * 0.8);
                 if (score >= passingScore) {
@@ -1215,11 +1288,37 @@
             }, 100);
         }
 
-        window.addEventListener("resize", () => {
-            setCanvasSize();
+        // ------------------------------
+        // Event bindings
+        // ------------------------------
+        bindTap($("msg-ok-btn"), closeMsgBox);
+        bindTap(startBtn, beginGame);
+        playerNameInput.addEventListener("keydown", (event) => { if (event.key === "Enter") beginGame(); });
+        bindTap(restartBtn, () => { sfx.click(); window.location.reload(); });
+        bindTap(addVocabBtn, addOrUpdateVocabulary);
+        bindTap(cancelEditBtn, clearVocabForm);
+        bindTap(saveVocabBtn, () => saveVocabulary(true));
+        bindTap(resetSampleBtn, resetToSamples);
+        bindTap(clearVocabBtn, clearAllVocabulary);
+        bindTap(bulkImportBtn, importBulkText);
+        bindTap(exportJsonBtn, exportVocabularyJSON);
+        importJsonFile.addEventListener("change", () => importVocabularyJSON(importJsonFile.files && importJsonFile.files[0]));
+        vocabLangInput.addEventListener("change", () => {
+            customLangInput.disabled = vocabLangInput.value !== "custom";
+            if (!customLangInput.disabled) customLangInput.focus();
         });
+        [vocabWordInput, vocabThInput, vocabHintInput, customLangInput].forEach(input => {
+            input.addEventListener("keydown", (event) => {
+                if (event.key === "Enter" && !event.shiftKey) {
+                    event.preventDefault();
+                    addOrUpdateVocabulary();
+                }
+            });
+        });
+        window.addEventListener("resize", setCanvasSize);
 
-        // Initial canvas placeholder
+        // Initial setup
+        loadVocabulary();
         drawCameraPlaceholder();
     </script>
 </body>
